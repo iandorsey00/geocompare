@@ -1675,7 +1675,14 @@ class Database:
 
         # Specify table_ids and line numbers that have the data we need.
         # These table line references have remained stable across recent ACS releases.
-        self.line_numbers_dict = self.LINE_NUMBERS_DICT
+        self.line_numbers_dict = dict(self.LINE_NUMBERS_DICT)
+        # Family income is optional for modern table-based input; older datasets
+        # remain buildable and never substitute household income for family income.
+        if (
+            self.acs_layout == "table"
+            and (self.data_dir / f"acsdt5y{self.year}-b19113.dat").is_file()
+        ):
+            self.line_numbers_dict["B19113"] = ["1"]
         logger.info("Processing data table. This might take a while.")
         if self.acs_layout == "table":
             self._progress("Loading ACS table-based files")
@@ -1877,4 +1884,10 @@ class Database:
         return {
             "demographicprofiles": self.demographicprofiles,
             "geovectors": self.geovectors,
+            "dataset_provenance": {
+                "kind": "acs_5year",
+                "acs_end_year": self.year,
+                "gazetteer_year": self.gh_year,
+                "acs_layout": self.acs_layout,
+            },
         }

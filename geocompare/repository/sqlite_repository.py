@@ -11,6 +11,11 @@ from pathlib import Path
 
 from rapidfuzz import fuzz
 
+from geocompare.models.research import (
+    PUBLIC_RESEARCH_KEYS,
+    public_dataset_metadata,
+    public_research_snapshot,
+)
 from geocompare.repository.base import DataRepository
 from geocompare.repository.serialization import dump_payload, load_payload
 
@@ -33,6 +38,118 @@ class SQLiteRepository(DataRepository):
 
     def _connect(self):
         return sqlite3.connect(str(self.path))
+
+    def _connect_readonly(self):
+        return sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True)
+
+    def _read_public_dataset(self, conn):
+        # Legacy SQLite products have no provenance side table. Reading metadata
+        # must not create a database or load/decompress the canonical payload.
+        if not self._table_columns(conn, "public_dataset_metadata"):
+            return public_dataset_metadata()
+        row = conn.execute("SELECT metadata FROM public_dataset_metadata WHERE id = 1").fetchone()
+        if row is None:
+            return public_dataset_metadata()
+        metadata = json.loads(row[0])
+        if not isinstance(metadata, dict):
+            return public_dataset_metadata()
+        return public_dataset_metadata(
+            metadata,
+            research_available=metadata.get("research_available") is True,
+            family_income_available=metadata.get("family_income_available") is True,
+        )
+
+    def get_public_dataset(self):
+        if not self.path.is_file():
+            return public_dataset_metadata()
+        conn = self._connect_readonly()
+        try:
+            return self._read_public_dataset(conn)
+        finally:
+            conn.close()
+
+    def _write_public_research(self, conn, data_products):
+        # An additive, optional side table leaves old readers and legacy files
+        # usable. Write it in the same transaction as the profile data.
+        profiles = data_products.get("demographicprofiles", [])
+        available = bool(profiles) and all(
+            isinstance(getattr(profile, "public_research_identity", None), dict)
+            and isinstance(getattr(profile, "public_research_metrics", None), dict)
+            for profile in profiles
+        )
+        family_available = available and any(
+            "median_family_income" in profile.public_research_metrics for profile in profiles
+        )
+        metadata = public_dataset_metadata(
+            data_products.get("dataset_provenance"),
+            research_available=available,
+            family_income_available=family_available,
+        )
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS public_dataset_metadata (
+                id INTEGER PRIMARY KEY CHECK (id = 1),
+                metadata TEXT NOT NULL
+            )
+            """)
+        conn.execute(
+            "INSERT OR REPLACE INTO public_dataset_metadata (id, metadata) VALUES (1, ?)",
+            (json.dumps(metadata),),
+        )
+        conn.execute("DROP TABLE IF EXISTS public_research_rows")
+        metric_columns = ", ".join(f"{key} REAL" for key in PUBLIC_RESEARCH_KEYS)
+        conn.execute(f"""
+            CREATE TABLE public_research_rows (
+                id INTEGER PRIMARY KEY,
+                name TEXT NOT NULL,
+                geoid TEXT NOT NULL,
+                state TEXT NOT NULL,
+                sumlevel TEXT NOT NULL,
+                {metric_columns}
+            )
+            """)
+        if available:
+            placeholders = ", ".join("?" for _ in range(4 + len(PUBLIC_RESEARCH_KEYS)))
+
+            def records():
+                for profile in profiles:
+                    identity = profile.public_research_identity
+                    metrics = public_research_snapshot(profile.public_research_metrics)
+                    yield [
+                        str(identity.get(key) or "")
+                        for key in ("name", "geoid", "state", "sumlevel")
+                    ] + [metrics.get(key) for key in PUBLIC_RESEARCH_KEYS]
+
+            conn.executemany(
+                f"INSERT INTO public_research_rows "
+                f"(name, geoid, state, sumlevel, {', '.join(PUBLIC_RESEARCH_KEYS)}) "
+                f"VALUES ({placeholders})",
+                records(),
+            )
+            conn.execute(
+                "CREATE INDEX idx_public_research_scope ON public_research_rows (sumlevel, state)"
+            )
+
+    def query_public_research(self, sumlevel, state, limit):
+        """Read a bounded complete scope and its provenance from one snapshot."""
+        if not self.path.is_file():
+            return public_dataset_metadata(), []
+        conn = self._connect_readonly()
+        try:
+            conn.row_factory = sqlite3.Row
+            conn.execute("BEGIN")
+            metadata = self._read_public_dataset(conn)
+            if not metadata["research_available"]:
+                return metadata, []
+            query = "SELECT * FROM public_research_rows WHERE sumlevel = ?"
+            params = [sumlevel]
+            if state:
+                query += " AND state = ?"
+                params.append(state)
+            query += " ORDER BY name, geoid, id LIMIT ?"
+            params.append(limit + 1)
+            return metadata, [dict(row) for row in conn.execute(query, params)]
+        finally:
+            conn.close()
 
     def _progress(self, progress_callback, message):
         if progress_callback is not None:
@@ -369,6 +486,8 @@ class SQLiteRepository(DataRepository):
                 (payload, updated_at),
             )
             self._rebuild_profile_tables(conn, data_products, progress_callback=progress_callback)
+            self._progress(progress_callback, "SQLite save: recording public research provenance")
+            self._write_public_research(conn, data_products)
             self._progress(progress_callback, "SQLite save: committing changes")
             conn.commit()
         finally:

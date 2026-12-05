@@ -1576,3 +1576,36 @@ tbody tr.selected {
 @media (max-width: 700px) {
   .investigation-tray { flex-direction: column; align-items: stretch; }
 }
+
+/* Research: scoped public data, source notes and a scrollable full-table preview. */
+.explore-identity .dataset-badge {
+  font-size: 0.78rem;
+  color: var(--accent-strong);
+}
+.research-workspace { display: grid; gap: 20px; min-width: 0; }
+.research-source {
+  background: var(--accent-soft);
+  padding: 14px 18px;
+  border-radius: var(--radius-control);
+  margin-bottom: 20px;
+}
+.research-source p { margin: 6px 0 0; color: var(--muted); font-size: 0.9rem; }
+.research-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: end; }
+.research-form > label { display: grid; gap: 6px; }
+.research-form select { width: 100%; min-height: 44px; border: 1px solid var(--line); border-radius: var(--radius-control); padding: 8px 12px; background: var(--input-bg); color: var(--ink); }
+.research-fieldset { grid-column: 1 / -1; min-width: 0; border: 1px solid var(--line); border-radius: var(--radius-control); padding: 14px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.research-fieldset small, .research-table small { color: var(--muted); font-weight: 400; }
+.research-form > button { grid-column: 1 / -1; justify-self: start; }
+.research-table-scroll { overflow-x: auto; max-width: 100%; border: 1px solid var(--line); border-radius: var(--radius-control); }
+.research-table { border-collapse: collapse; width: 100%; font-size: 0.85rem; }
+.research-table th, .research-table td { text-align: left; padding: 12px; border-bottom: 1px solid var(--line); }
+.research-table td { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.research-table thead { background: var(--accent-soft); }
+.research-table thead th { min-width: 140px; vertical-align: top; }
+.research-table th small { display: block; margin-top: 4px; }
+.research-pagination { margin: 12px 0; }
+.research-error { color: #b64141; }
+@media (max-width: 640px) {
+  .research-form, .research-fieldset { grid-template-columns: minmax(0, 1fr); }
+  .research-form > button { width: 100%; }
+}

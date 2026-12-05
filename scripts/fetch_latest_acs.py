@@ -65,6 +65,9 @@ REQUIRED_TABLE_IDS = {
     "B25077",
 }
 
+# Optional modern table, used for complete income research exports.
+OPTIONAL_RESEARCH_TABLE_IDS = {"B19113"}
+
 DEFAULT_STATES = [
     "al",
     "ak",
@@ -1273,7 +1276,7 @@ def main() -> int:
                     filename = f"e{acs_year}5{state}{seq}000.txt"
                     planned_est.append((state, seq, out_dir / filename))
         else:
-            for table_id in sorted(REQUIRED_TABLE_IDS):
+            for table_id in sorted(REQUIRED_TABLE_IDS | OPTIONAL_RESEARCH_TABLE_IDS):
                 filename = f"acsdt5y{acs_year}-{table_id.lower()}.dat"
                 planned_tables.append((table_id, out_dir / filename))
             log(f"table files needed: {len(planned_tables)}")
@@ -1366,9 +1369,12 @@ def main() -> int:
                 except RateLimitedError:
                     raise
                 except DownloadError as e:
-                    failures += 1
                     completed += 1
-                    log(f"ERROR: {e}")
+                    if table_id in OPTIONAL_RESEARCH_TABLE_IDS:
+                        log(f"WARNING: Optional research table {table_id} unavailable: {e}")
+                    else:
+                        failures += 1
+                        log(f"ERROR: {e}")
 
         for txt_name in gaz_targets:
             dest = out_dir / txt_name

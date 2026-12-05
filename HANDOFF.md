@@ -16,6 +16,17 @@ See [CHANGELOG.md](CHANGELOG.md) for the release scope.
 This baseline intentionally preserves existing query and interface behavior.
 Phase 2 introduces the GeoExplore workspace while preserving the analytical engine. See [exploration](doc/exploration.md) for the product direction and scope.
 
+## Phase 2 milestones
+
+- The map-centered discovery workspace, comparison context, location handoff,
+  and distance explanations are implemented.
+- The Research workspace exposes complete scoped public-source tables and ACS
+  provenance, with deterministic CSV and draft wiki downloads. Existing SQLite
+  products and CLI queries remain compatible. A new database build from public
+  Census sources is required to enable Research with a verified vintage.
+- Next: validate a full-size Census-built dataset (coverage, performance and
+  source spot checks) before a release. Keep generated data out of Git.
+
 ## Development
 
 - Use [README](README.md) for setup and `make check` for validation.

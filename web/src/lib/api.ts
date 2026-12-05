@@ -1,5 +1,8 @@
 import type {
   ApiConfig,
+  DatasetCatalog,
+  ResearchTable,
+  ResearchUniverse,
   GeoResolveResult,
   GeographyProfile,
   LocalAverageParams,
@@ -32,7 +35,8 @@ type RequestTimeoutName =
   | "similar"
   | "georesolve"
   | "sources"
-  | "mapLinks";
+  | "mapLinks"
+  | "research";
 
 const REQUEST_TIMEOUT_MS: Record<RequestTimeoutName, number> = {
   health: 10_000,
@@ -48,6 +52,7 @@ const REQUEST_TIMEOUT_MS: Record<RequestTimeoutName, number> = {
   georesolve: 20_000,
   sources: 10_000,
   mapLinks: 20_000,
+  research: 45_000,
 };
 
 function withTrailingSlashRemoved(value: string) {
@@ -188,6 +193,20 @@ export class GeoCompareApi {
     }
 
     return (await response.json()) as T;
+  }
+
+  dataset(signal?: AbortSignal) {
+    return this.request<DatasetCatalog>(this.baseUrl, "/dataset", {}, "sources", { signal });
+  }
+
+  researchTable(params: {
+    universe: ResearchUniverse;
+    state: string;
+    metrics: string;
+    sort: string;
+    direction: "asc" | "desc";
+  }, signal?: AbortSignal) {
+    return this.request<ResearchTable>(this.baseUrl, "/research/table", params, "research", { signal });
   }
 
   health() {

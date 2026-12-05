@@ -25,20 +25,29 @@ export function rankingTable(rows: RankingRow[], metricLabel: string) {
   return { headers, values };
 }
 
-export function rankingCsv(rows: RankingRow[], metricLabel: string): string {
-  const { headers, values } = rankingTable(rows, metricLabel);
+/** Format a known table shape; this is not an arbitrary CSV conversion application. */
+export function tableCsv(headers: string[], values: Cell[][]): string {
   return [headers, ...values].map((row) => row.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }
 
-export function rankingWikitext(rows: RankingRow[], metricLabel: string): string {
-  const { headers, values } = rankingTable(rows, metricLabel);
+export function tableWikitext(headers: string[], values: Cell[][], comment: string): string {
   return [
-    "<!-- Draft data table: verify geography scope, ACS dataset vintage, units and citations before publishing. -->",
+    `<!-- ${comment.replace(/--/g, "—")} -->`,
     '{| class="wikitable sortable"',
     "! " + headers.map(wikiCell).join(" !! "),
     ...values.flatMap((row) => ["|-", "| " + row.map(wikiCell).join(" || ")]),
     "|}",
   ].join("\n");
+}
+
+export function rankingCsv(rows: RankingRow[], metricLabel: string): string {
+  const { headers, values } = rankingTable(rows, metricLabel);
+  return tableCsv(headers, values);
+}
+
+export function rankingWikitext(rows: RankingRow[], metricLabel: string): string {
+  const { headers, values } = rankingTable(rows, metricLabel);
+  return tableWikitext(headers, values, "Draft data table: verify geography scope, ACS dataset vintage, units and citations before publishing.");
 }
 
 export function downloadFile(filename: string, contents: string, type: string) {

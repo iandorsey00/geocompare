@@ -7,6 +7,7 @@ import csv
 import sys
 import textwrap
 
+from geocompare.models.research import public_research_snapshot
 from geocompare.tools.geography_names import (
     county_display_names,
     county_geoids_for_geography,
@@ -20,6 +21,7 @@ class DemographicProfile:
 
     def __init__(self, db_row):
 
+        has_family_income = "B19113_1" in db_row.keys()
         self.name = db_row["NAME"]
         self.state = db_row["STUSAB"]
         self.geoid = db_row["GEOID"]
@@ -68,6 +70,8 @@ class DemographicProfile:
         # Income category
         self.rl["per_capita_income"] = "Per capita income"
         self.rl["median_household_income"] = "Median household income"
+        if has_family_income:
+            self.rl["median_family_income"] = "Median family income"
         self.rl["population_below_poverty_level"] = "Population below poverty level"
         self.rl["labor_force"] = "Civilian labor force"
         self.rl["unemployed_population"] = "Unemployed population"
@@ -118,6 +122,8 @@ class DemographicProfile:
         # Income category
         self.ind["per_capita_income"] = 0
         self.ind["median_household_income"] = 0
+        if has_family_income:
+            self.ind["median_family_income"] = 0
         self.ind["population_below_poverty_level"] = 0
         self.ind["labor_force"] = 0
         self.ind["unemployed_population"] = 0
@@ -230,6 +236,12 @@ class DemographicProfile:
         ]
 
         #######################################################################
+        if has_family_income:
+            for sections in (self.display_sections, self.compact_display_sections):
+                for title, metrics in sections:
+                    if title == "INCOME":
+                        metrics.append(("nc", "median_family_income"))
+
         # Raw components - Data that comes directly from the Census data files
         self.rc = dict()
         self.d = dict()
@@ -304,6 +316,8 @@ class DemographicProfile:
         # Income category
         self.rc["per_capita_income"] = parse_number(db_row["B19301_1"])
         self.rc["median_household_income"] = parse_number(db_row["B19013_1"])
+        if has_family_income:
+            self.rc["median_family_income"] = parse_number(db_row["B19113_1"])
         self.rc["poverty_universe"] = parse_number(db_row["B17001_1"])
         self.rc["population_below_poverty_level"] = parse_number(db_row["B17001_2"])
         self.rc["labor_force"] = parse_number(db_row["B23025_3"])
@@ -320,7 +334,17 @@ class DemographicProfile:
         self.rc["median_rent"] = parse_number(db_row["B25058_1"])
 
         #######################################################################
-        # Formatted components: Thousands seperaters, dollar signs, etc.
+        # Preserve only public-source estimates, before the build applies any overlays.
+        self.public_research_metrics = public_research_snapshot(self.rc)
+        # Keep official source labels independent of optional neighborhood names.
+        self.public_research_identity = {
+            "name": str(db_row["NAME"]),
+            "geoid": str(db_row["GEOID"]),
+            "state": str(db_row["STUSAB"]).lower(),
+            "sumlevel": str(db_row["SUMLEVEL"]),
+        }
+
+        # Formatted components: Thousands separators, dollar signs, etc.
         self.fc = dict()
 
         for key in self.rc.keys():
@@ -331,12 +355,16 @@ class DemographicProfile:
                 "median_rent",
                 "land_area",
                 "median_household_income",
+                "median_family_income",
                 "median_age",
                 "average_household_size",
             ]:
                 self.fc[key] = f"{self.rc[key]:,}"
             elif key not in ["median_year_structure_built", "land_area"]:
-                if key == "median_household_income" and self.rc[key] == 250001:
+                if (
+                    key in {"median_household_income", "median_family_income"}
+                    and self.rc[key] == 250001
+                ):
                     self.fc[key] = "$250,000+"
                 elif key in ["median_age", "average_household_size"]:
                     self.fc[key] = f"{self.rc[key]:,.1f}"

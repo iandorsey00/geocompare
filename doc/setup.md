@@ -78,7 +78,10 @@ geocompare build /path/to/data
 ```
 
 GeoCompare auto-detects the latest ACS year and latest compatible gazetteer
-year present in the input directory.
+year present in the input directory. New SQLite builds record both years and
+capture a public-source research snapshot before overlays. The optional modern
+ACS table B19113 enables median family income in Research. Existing databases
+remain usable; build a new product for the Research workflow.
 
 ## Verify installation
 

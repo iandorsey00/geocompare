@@ -137,12 +137,30 @@ try {
   await page.getByText(`GeoExplore v${version}`, { exact: true }).waitFor();
   await page.getByText(`GeoCompare v${version}`, { exact: true }).waitFor();
 
+  // Research exports use complete public-source rows, independent of ranking limits.
+  await page.getByRole("button", { name: "Research", exact: true }).click();
+  await page.getByLabel("State", { exact: true }).selectOption("CA");
+  await page.getByRole("button", { name: "Build complete table" }).click();
+  await page.getByRole("heading", { name: "3 geographies", exact: true }).waitFor();
+  const researchDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download full CSV" }).click();
+  const researchCsv = await researchDownload;
+  assert.equal(researchCsv.suggestedFilename(), "geoexplore-research.csv");
+  const csv = await readFile(await researchCsv.path(), "utf8");
+  for (const name of ["Alpha", "Beta", "Gamma"]) assert.match(csv, new RegExp(`Demo ${name} city, California`));
+  assert.match(csv, /B19113_001E/);
+  assert.match(csv, /synthetic/);
+  const researchWikiDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download draft wiki table" }).click();
+  const researchWiki = await researchWikiDownload;
+  assert.match(await readFile(await researchWiki.path(), "utf8"), /Illustrative test dataset/);
+
   // A second viewport checks that a direct profile link remains usable on mobile.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${webUrl}/?geoid=1600000US0699991`);
   await page.getByRole("heading", { name: "Demo Alpha city, California", exact: true }).waitFor();
   assert.deepEqual(pageErrors, []);
-  console.log(`Browser smoke test passed: map search, profiles, compare, ranking, exports, location routing, version, and mobile profile (${version})`);
+  console.log(`Browser smoke test passed: map search, profiles, compare, ranking, complete research exports, location routing, version, and mobile profile (${version})`);
 } finally {
   await browser?.close();
   for (const child of processes.reverse()) child.kill("SIGTERM");

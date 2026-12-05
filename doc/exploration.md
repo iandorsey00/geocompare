@@ -63,3 +63,18 @@ References: [OSM tile policy](https://operations.osmfoundation.org/policies/tile
 [Maps URLs](https://developers.google.com/maps/documentation/urls/quick-reference),
 [Google API key guidance](https://developers.google.com/maps/api-security-best-practices),
 [Google Earth quick reference](https://developers.google.com/maps/documentation/earth/quick-reference).
+
+
+## Research complete geographic tables
+
+Choose **Research** to select a geographic scope (states, counties, places,
+or census tracts), source metrics, and sort order. The preview is paginated,
+but CSV and draft MediaWiki exports include the entire returned scope. The
+backend rejects scopes over 10,000 rows rather than silently truncating them.
+
+New SQLite builds retain official source labels and selected Census estimates
+before user overlays are applied and record the ACS period and Gazetteer year.
+Old datasets continue to support existing exploration tools but require a
+source rebuild for Research. Coverage depends on the source files actually
+loaded; verify the source period, geography coverage, and estimates before use.
+See [Reproducible public-data tables](wiki-tables.md) for the Wikipedia workflow.

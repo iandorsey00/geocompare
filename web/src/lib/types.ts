@@ -229,3 +229,46 @@ export type SelectedRow =
   | SearchSelection
   | RemotenessSelection
   | LocalAverageSelection;
+
+export type DatasetProvenance = {
+  kind: "acs_5year" | "synthetic" | "unknown";
+  acs_start_year: number | null;
+  acs_end_year: number | null;
+  gazetteer_year: number | null;
+  acs_layout: "table" | "sequence" | null;
+  research_available: boolean;
+  family_income_available: boolean;
+};
+
+export type ResearchField = {
+  key: string;
+  label: string;
+  unit: string;
+  source: string;
+};
+
+export type ResearchUniverse = "states" | "counties" | "places" | "tracts";
+
+export type DatasetCatalog = {
+  dataset: DatasetProvenance;
+  research_fields: ResearchField[];
+  universes: ResearchUniverse[];
+  max_rows: number;
+};
+
+export type ResearchTableRow = {
+  name: string;
+  geoid: string;
+  state: string;
+  values: Record<string, number | string | null>;
+};
+
+export type ResearchTable = {
+  dataset: DatasetProvenance;
+  scope: { universe: ResearchUniverse; state: string | null };
+  sort: { field: string; direction: "asc" | "desc" };
+  fields: ResearchField[];
+  count: number;
+  complete: boolean;
+  rows: ResearchTableRow[];
+};

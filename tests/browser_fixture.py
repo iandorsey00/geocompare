@@ -31,6 +31,7 @@ def build_fixture(path: Path) -> None:
             B01002_1="38",
             B17001_1=str(10000 * index),
             B19013_1=str(60000 + 10000 * index),
+            B19113_1=str(70000 + 10000 * index),
             B19301_1=str(40000 + 5000 * index),
             B25077_1="300000",
             B25058_1="1500",
@@ -43,7 +44,11 @@ def build_fixture(path: Path) -> None:
         vectors.append(GeoVector(row, _medians(), _standard_deviations()))
 
     SQLiteRepository(path).save_data_products(
-        {"demographicprofiles": profiles, "geovectors": vectors}
+        {
+            "demographicprofiles": profiles,
+            "geovectors": vectors,
+            "dataset_provenance": {"kind": "synthetic"},
+        }
     )
 
 

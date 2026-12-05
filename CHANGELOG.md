@@ -8,6 +8,8 @@
 - Explained weighted similarity distance contributions without changing the ranking model.
 - Added deterministic ranking CSV and draft wiki exports, and KML export of public map reference points.
 - Added research/source caveats, privacy guidance, and regression tests.
+- Added a Research workspace with recorded dataset provenance, complete scoped CSV/wiki exports, optional ACS median family income, and source snapshots isolated from custom overlays. Existing SQLite products remain usable without migration; a source rebuild enables Research.
+- Removed internal repository filesystem paths from public health responses.
 
 ## 0.16.0 — 2026-12-05
 

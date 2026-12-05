@@ -9,26 +9,35 @@ generation or automated Wikipedia editing.
 1. Identify the article's intended geography type, data period, columns,
    ranking metric and units. Use one ACS five-year vintage and the corresponding
    geography definitions for all rows. Do not mix different releases.
-2. Build a GeoCompare database from the intended public dataset.
-3. For an all-row income export, from the repository root with the Python
-   environment active, run:
-
-   ```bash
-   geocompare export rows "population population_density per_capita_income median_household_income" --universe counties --in-state ca > california-counties.csv
-   geocompare export rows "population population_density per_capita_income median_household_income" --universe places --in-state ca > california-places.csv
-   ```
-
-   Open the files in a spreadsheet. Sort by the article's specified income metric.
-   The CLI export includes all matching rows by default; the browser ranking
-   download is limited to the displayed rows.
-4. If the article also needs median family income, obtain that published
-   estimate directly from the matching ACS table B19113; it is not included
-   in the current core income profile. Do not substitute median household income.
+2. Build a GeoCompare SQLite database from the intended public dataset. New
+   builds record the actual ACS period and Gazetteer year and retain an isolated
+   public-source snapshot before overlays. Existing databases require a rebuild
+   for Research; existing CLI, profile and ranking queries still work.
+3. In GeoExplore, choose **Research**, select **Places** or **Counties**, choose
+   California, select the desired columns and sort order, and build the table.
+   The full CSV and draft wiki download include all matching records in the
+   dataset, not only the current preview page. Scopes over 10,000 rows are
+   rejected rather than truncated. Check geographic coverage against the Census,
+   since a locally built dataset may include only selected states or geographies.
+4. Median family income is included when the modern ACS table B19113 is
+   present at build time; the fetch script attempts to retrieve it. Missing or
+   legacy estimates remain blank. Do not substitute median household income.
+   If necessary, obtain the missing estimate from matching ACS table B19113.
    Preserve missing/suppressed values and verify margins of error and dollar year.
 5. Spot-check values and coverage against [Census ACS five-year data](https://www.census.gov/data/developers/data-sets/acs-5year.html).
    Cite the original Census tables and dataset vintage, not GeoExplore as a
    primary source. Update obsolete references and avoid unsupported narrative
    interpretations.
+
+The existing CLI all-row export is also available for large or legacy scopes:
+
+```bash
+geocompare export rows "population population_density per_capita_income median_household_income" --universe places --in-state ca > california-places.csv
+```
+
+Unlike Research, normal profile-based CLI and ranking exports can include
+custom overlay modifications. Verify their sources separately. Never publish
+synthetic test estimates or data whose vintage is not established.
 
 ## Edit Wikipedia responsibly
 

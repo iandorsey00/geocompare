@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ResearchPanel } from "./components/ResearchPanel";
+import { datasetLabel } from "./lib/research-export";
 import { ComparePanel } from "./components/ComparePanel";
 import { ExploreMap } from "./components/ExploreMap";
 import { isLocationQuery } from "./lib/explore";
@@ -12,6 +14,7 @@ import { TopBottomPanel } from "./components/TopBottomPanel";
 import { GeoCompareApi } from "./lib/api";
 import type {
   ApiConfig,
+  DatasetCatalog,
   GeographyProfile,
   GeographySummary,
   NearestRow,
@@ -67,8 +70,10 @@ export default function App() {
       geoid: params.get("geoid")?.trim() ?? "",
     };
   }, []);
-  const [surface, setSurface] = useState<"search" | "ranking" | "resolve">("search");
+  const [surface, setSurface] = useState<"search" | "ranking" | "resolve" | "research">("search");
   const [resolveQuery, setResolveQuery] = useState("");
+  const [researchVisited, setResearchVisited] = useState(false);
+  const [datasetCatalog, setDatasetCatalog] = useState<DatasetCatalog | null | undefined>(undefined);
   const [discoveryVisited, setDiscoveryVisited] = useState(false);
   const [discoverMode, setDiscoverMode] = useState<"ranking" | "remoteness">("ranking");
   const [searchView, setSearchView] = useState<"results" | "profile" | "compare">("results");
@@ -104,6 +109,17 @@ export default function App() {
   const visibleFeedback = feedback === DEFAULT_FEEDBACK ? "" : feedback;
   const visibleFeedbackTone = visibleFeedback ? feedbackTone(visibleFeedback) : "info";
 
+  useEffect(() => {
+    const controller = new AbortController();
+    setDatasetCatalog(undefined);
+    void api.dataset(controller.signal).then((catalog) => {
+      if (!controller.signal.aborted) setDatasetCatalog(catalog);
+    }).catch(() => {
+      if (!controller.signal.aborted) setDatasetCatalog(null);
+    });
+    return () => controller.abort();
+  }, [api]);
+
   function handleReturnHome() {
     activeSearchController.current?.abort();
     activeSuggestionController.current?.abort();
@@ -122,6 +138,7 @@ export default function App() {
     setSearchInputValue("");
     setResolveQuery("");
     setDiscoveryVisited(false);
+    setResearchVisited(false);
     setFeedback(DEFAULT_FEEDBACK);
   }
 
@@ -173,6 +190,11 @@ export default function App() {
 
   useEffect(() => {
     const baseTitle = "GeoExplore";
+
+    if (surface === "research") {
+      document.title = `Research - ${baseTitle}`;
+      return;
+    }
 
     if (surface === "resolve") {
       document.title = `GeoResolve - ${baseTitle}`;
@@ -644,10 +666,12 @@ export default function App() {
               GeoExplore
             </button>
             <span>Understand and discover places.</span>
+            <span className="dataset-badge">{datasetCatalog ? datasetLabel(datasetCatalog.dataset) : datasetCatalog === null ? "ACS vintage not recorded" : "Checking dataset provenance…"}</span>
           </div>
           <nav className="explore-nav" aria-label="Primary actions">
             <button className={surface === "search" ? "is-active" : ""} aria-pressed={surface === "search"} onClick={() => setSurface("search")} type="button">Explore</button>
             <button className={surface === "ranking" ? "is-active" : ""} aria-pressed={surface === "ranking"} onClick={() => { setDiscoveryVisited(true); setSurface("ranking"); }} type="button">Discover</button>
+            <button className={surface === "research" ? "is-active" : ""} aria-pressed={surface === "research"} onClick={() => { setResearchVisited(true); setSurface("research"); }} type="button">Research</button>
             <button className={surface === "resolve" ? "is-active" : ""} aria-pressed={surface === "resolve"} onClick={() => openLocation()} type="button">Locate</button>
           </nav>
         </header>
@@ -713,6 +737,11 @@ export default function App() {
             onBack={() => setSurface("search")}
             onFeedback={setFeedback}
           />
+        ) : null}
+        {researchVisited ? (
+          <div hidden={surface !== "research"}>
+            <ResearchPanel config={config} catalog={datasetCatalog} />
+          </div>
         ) : null}
         {discoveryVisited ? (
           <div hidden={surface !== "ranking"}>
@@ -974,7 +1003,7 @@ export default function App() {
                   <p>Base path: <code>{config.baseUrl}</code></p>
                 </div>
                 <p className="source-notes">
-                  GET endpoints currently include <code>/search</code>, <code>/profile</code>, <code>/sources</code>, <code>/resolve</code>, <code>/nearest</code>, <code>/top</code>, <code>/bottom</code>, <code>/remoteness</code>, <code>/local-average</code>, <code>/similar</code>, and <code>/similar-form</code>.
+                  GET endpoints currently include <code>/dataset</code>, <code>/research/table</code>, <code>/search</code>, <code>/profile</code>, <code>/sources</code>, <code>/resolve</code>, <code>/nearest</code>, <code>/top</code>, <code>/bottom</code>, <code>/remoteness</code>, <code>/local-average</code>, <code>/similar</code>, and <code>/similar-form</code>.
                 </p>
                 <p className="source-link-row">
                   <span className="source-link-label">GitHub:</span>{" "}

@@ -39,7 +39,9 @@ geocompare-api
 
 ## Endpoints
 
-- `GET /health`
+- `GET /health` (repository type only; no local filesystem path)
+- `GET /dataset` (recorded ACS/Gazetteer provenance and research field catalog)
+- `GET /research/table?universe=places&state=CA&metrics=population,per_capita_income&sort=population&direction=desc` (complete public-source scope; 409 for legacy products and 413 for over-limit scopes)
 - `GET /search?q=...&n=...`
 - `GET /profile?name=...`
 - `GET /similar?name=...`

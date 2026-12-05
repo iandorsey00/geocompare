@@ -1,12 +1,19 @@
 import importlib.util
 import math
 import os
+import sqlite3
 from functools import lru_cache
 from pathlib import Path
 
 from geocompare import __version__
 from geocompare.repository.sqlite_repository import SQLiteRepository
 from geocompare.services.query_service import QueryService
+from geocompare.services.research_service import (
+    ResearchLimitError,
+    ResearchUnavailableError,
+    dataset_catalog,
+    research_table,
+)
 from geocompare.tools.query_syntax import build_context
 
 
@@ -254,8 +261,43 @@ def create_app():
         service = get_service()
         return {
             "status": "ok",
-            "repository": str(service.primary_repository.name),
+            # A repository's internal name may contain its absolute filesystem
+            # path. Keep the public health contract descriptive, not identifying.
+            "repository": (
+                "sqlite"
+                if isinstance(service.primary_repository, SQLiteRepository)
+                else "configured"
+            ),
         }
+
+    @app.get("/dataset")
+    def dataset():
+        try:
+            return dataset_catalog(get_service().primary_repository)
+        except (RuntimeError, ValueError, OSError, sqlite3.Error) as exc:
+            raise HTTPException(status_code=503, detail="Dataset metadata is unavailable.") from exc
+
+    @app.get("/research/table")
+    def public_research_table(
+        universe: str,
+        metrics: str = Query(..., min_length=1, max_length=512),
+        state: str = "",
+        sort: str = "name",
+        direction: str = "asc",
+    ):
+        try:
+            return research_table(
+                get_service().primary_repository, universe, state, metrics, sort, direction
+            )
+        except ResearchLimitError as exc:
+            raise HTTPException(status_code=413, detail=str(exc)) from exc
+        except ResearchUnavailableError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except (RuntimeError, OSError, sqlite3.Error) as exc:
+            # Do not leak database paths or internal SQL details to the browser.
+            raise HTTPException(status_code=503, detail="Research data is unavailable.") from exc
 
     @app.get("/search")
     def search(q: str = Query(..., min_length=1), n: int = Query(10, ge=1, le=100)):
