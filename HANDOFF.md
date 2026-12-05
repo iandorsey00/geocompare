@@ -24,8 +24,8 @@ Phase 2 introduces the GeoExplore workspace while preserving the analytical engi
   provenance, with deterministic CSV and draft wiki downloads. Existing SQLite
   products and CLI queries remain compatible. A new database build from public
   Census sources is required to enable Research with a verified vintage.
-- Next: validate a full-size Census-built dataset (coverage, performance and
-  source spot checks) before a release. Keep generated data out of Git.
+- Nationwide matching-year 2020–2024 ACS and 2024 Gazetteer validation is complete. See [research validation](doc/research-validation.md) for the repeatable audit command, coverage, performance, and missing-source limitations. Keep generated data out of Git.
+- Next: review release readiness and deployment separately; no release or deployment was performed during validation.
 
 ## Development
 

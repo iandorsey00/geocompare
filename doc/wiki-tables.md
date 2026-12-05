@@ -41,6 +41,8 @@ Unlike Research, normal profile-based CLI and ranking exports can include
 custom overlay modifications. Verify their sources separately. Never publish
 synthetic test estimates or data whose vintage is not established.
 
+For a nationwide matching-year dataset, see [the validation procedure](research-validation.md).
+
 ## Edit Wikipedia responsibly
 
 Use the CSV or wiki markup as a local draft. Review the entire table, adapt

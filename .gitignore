@@ -145,6 +145,7 @@ bin/
 scripts/*
 !scripts/
 !scripts/fetch_latest_acs.py
+!scripts/validate_research_dataset.py
 !scripts/fetch_overlays.py
 !scripts/build_nibrs_crime_overlay.py
 !scripts/capture_portfolio.py
