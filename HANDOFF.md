@@ -1,6 +1,6 @@
-# GeoCompare handoff
+# GeoExplore handoff
 
-GeoCompare is a single repository with a Python engine, CLI, API, and
+GeoExplore is a single product with the GeoCompare Python engine, CLI, API, and
 React/TypeScript browser app in `web/`. GeoResolve remains an external service.
 
 ## Baseline
@@ -14,7 +14,7 @@ Release 0.16.0 establishes this baseline and synchronizes the component versions
 See [CHANGELOG.md](CHANGELOG.md) for the release scope.
 
 This baseline intentionally preserves existing query and interface behavior.
-A future geographic-discovery redesign is a separate product phase.
+Phase 2 introduces the GeoExplore workspace while preserving the analytical engine. See [exploration](doc/exploration.md) for the product direction and scope.
 
 ## Development
 

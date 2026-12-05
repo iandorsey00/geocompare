@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ComparePanel } from "./components/ComparePanel";
+import { ExploreMap } from "./components/ExploreMap";
+import { isLocationQuery } from "./lib/explore";
 import { DetailPanel } from "./components/DetailPanel";
 import { GeoResolvePanel } from "./components/GeoResolvePanel";
 import { NearestPanel } from "./components/NearestPanel";
@@ -19,7 +21,7 @@ import type {
   SourceRow,
 } from "./lib/types";
 
-const DEFAULT_FEEDBACK = "Search for a geography, or switch into a ranking mode.";
+const DEFAULT_FEEDBACK = "Explore a place, discover patterns, or resolve a location.";
 
 const defaultConfig: ApiConfig = {
   baseUrl: import.meta.env.VITE_GEOCOMPARE_API_BASE_URL ?? "/api",
@@ -66,6 +68,9 @@ export default function App() {
     };
   }, []);
   const [surface, setSurface] = useState<"search" | "ranking" | "resolve">("search");
+  const [resolveQuery, setResolveQuery] = useState("");
+  const [discoveryVisited, setDiscoveryVisited] = useState(false);
+  const [discoverMode, setDiscoverMode] = useState<"ranking" | "remoteness">("ranking");
   const [searchView, setSearchView] = useState<"results" | "profile" | "compare">("results");
   const [config] = useState<ApiConfig>(defaultConfig);
   const [isSearching, setIsSearching] = useState(false);
@@ -114,7 +119,34 @@ export default function App() {
     setSimilarStatus("");
     setSearchSuggestions([]);
     setLastSearchQuery("");
+    setSearchInputValue("");
+    setResolveQuery("");
+    setDiscoveryVisited(false);
     setFeedback(DEFAULT_FEEDBACK);
+  }
+
+  function openLocation(query = "") {
+    // Never add address or coordinate inputs to share URLs or the comparison list.
+    activeSuggestionController.current?.abort();
+    setSearchSuggestions([]);
+    setResolveQuery(query);
+    setSurface("resolve");
+    setFeedback(DEFAULT_FEEDBACK);
+  }
+
+  function openDiscovery(mode: "ranking" | "remoteness" = "ranking") {
+    setDiscoverMode(mode);
+    setDiscoveryVisited(true);
+    setSurface("ranking");
+    setFeedback(DEFAULT_FEEDBACK);
+  }
+
+  function openSearchResult(place: GeographySummary) {
+    const selection: SearchSelection = { kind: "search", item: place };
+    setSurface("search");
+    setSelected(selection);
+    setSearchView("profile");
+    void loadProfileForSelection(selection);
   }
 
   function updateShareUrl(params: { q?: string; geoid?: string }) {
@@ -140,7 +172,7 @@ export default function App() {
   }
 
   useEffect(() => {
-    const baseTitle = "GeoCompare";
+    const baseTitle = "GeoExplore";
 
     if (surface === "resolve") {
       document.title = `GeoResolve - ${baseTitle}`;
@@ -257,7 +289,7 @@ export default function App() {
     const trimmedQuery = searchInputValue.trim();
     activeSuggestionController.current?.abort();
 
-    if (trimmedQuery.length < 2) {
+    if (trimmedQuery.length < 2 || isLocationQuery(trimmedQuery) || surface !== "search") {
       setSearchSuggestions([]);
       return;
     }
@@ -298,7 +330,7 @@ export default function App() {
     }, 180);
 
     return () => window.clearTimeout(timeoutId);
-  }, [api, searchInputValue]);
+  }, [api, searchInputValue, surface]);
 
   async function loadProfileForSelection(selection: SearchSelection) {
     const attempts = [
@@ -388,6 +420,7 @@ export default function App() {
             state: nextProfile.state,
             geoid: nextProfile.geoid,
             population: nextProfile.metrics.population ?? row.geography.population ?? null,
+            coordinates: nextProfile.coordinates ?? row.geography.coordinates,
             counties: nextProfile.counties,
             counties_display: nextProfile.counties_display,
           },
@@ -468,6 +501,11 @@ export default function App() {
   }
 
   async function handleSearch(params: { q: string; n: number; includeTracts: boolean }) {
+    if (isLocationQuery(params.q)) {
+      setSearchInputValue("");
+      openLocation(params.q.trim());
+      return;
+    }
     setSearchInputValue(params.q);
     setSearchSuggestions([]);
     setLastSearchQuery(params.q);
@@ -600,10 +638,18 @@ export default function App() {
   return (
     <div className="app-shell">
       <main className="minimal-shell">
-        <header className="minimal-header">
-          <button className="brand-mark brand-button" onClick={handleReturnHome} type="button">
-            GeoCompare
-          </button>
+        <header className="explore-header">
+          <div className="explore-identity">
+            <button className="brand-mark brand-button" onClick={handleReturnHome} type="button">
+              GeoExplore
+            </button>
+            <span>Understand and discover places.</span>
+          </div>
+          <nav className="explore-nav" aria-label="Primary actions">
+            <button className={surface === "search" ? "is-active" : ""} aria-pressed={surface === "search"} onClick={() => setSurface("search")} type="button">Explore</button>
+            <button className={surface === "ranking" ? "is-active" : ""} aria-pressed={surface === "ranking"} onClick={() => { setDiscoveryVisited(true); setSurface("ranking"); }} type="button">Discover</button>
+            <button className={surface === "resolve" ? "is-active" : ""} aria-pressed={surface === "resolve"} onClick={() => openLocation()} type="button">Locate</button>
+          </nav>
         </header>
 
         {visibleFeedback ? (
@@ -616,46 +662,34 @@ export default function App() {
           </div>
         ) : null}
 
-        {compareProfiles.length > 1 ? (
-          <div className="compare-launch">
-            <button
-              className="primary-button"
-              onClick={() => {
-                setSurface("search");
-                setSearchView("compare");
-              }}
-              type="button"
-            >
+        {compareProfiles.length > 0 ? (
+          <aside className="investigation-tray" aria-label="Comparison selection">
+            <div>
+              <p className="section-label">Your comparison</p>
+              <div className="investigation-places">
+                {compareProfiles.map((item) => (
+                  <span className="investigation-chip" key={item.geoid ?? item.name}>
+                    <button className="text-link" type="button" onClick={() => openProfileFromCompare(item)}>{item.display_name || item.name}</button>
+                    <button className="chip-remove" aria-label={`Remove ${item.name} from comparison`} type="button" onClick={() => handleRemoveCompare(item)}>×</button>
+                  </span>
+                ))}
+              </div>
+            </div>
+            <button className="primary-button" onClick={() => { setSurface("search"); setSearchView("compare"); }} type="button">
               Compare {compareProfiles.length} geographies
             </button>
-          </div>
+          </aside>
         ) : null}
 
         {surface === "search" ? (
           <section className="search-home">
-            <nav className="action-links" aria-label="Primary actions">
-              <button
-                className="surface-link is-active"
-                onClick={() => setSurface("search")}
-                type="button"
-              >
-                Search
-              </button>
-              <button
-                className="surface-link"
-                onClick={() => setSurface("ranking")}
-                type="button"
-              >
-                Ranking
-              </button>
-              <button
-                className="surface-link"
-                onClick={() => setSurface("resolve")}
-                type="button"
-              >
-                GeoResolve
-              </button>
-            </nav>
+            {searchView === "results" && !lastSearchQuery && searchRows.length === 0 ? (
+              <div className="explore-intro">
+                <p className="section-label">A geographic discovery workspace</p>
+                <h1>What makes a place different?</h1>
+                <p>Find a familiar place, follow its geographic neighbors, or discover unexpected patterns across U.S. Census geographies.</p>
+              </div>
+            ) : null}
             <SearchPanel
               compact
               isLoading={isSearching}
@@ -665,26 +699,47 @@ export default function App() {
               query={searchInputValue}
               suggestions={searchSuggestions}
             />
+            <p className="explore-search-hint">Place names search demographic data. Addresses, coordinates and map URLs open the location resolver for your review.</p>
+
           </section>
         ) : surface === "resolve" ? (
           <GeoResolvePanel
+            key={resolveQuery}
+            initialQuery={resolveQuery}
+            onExploreProfile={openProfileFromCompare}
             config={config}
             comparedGeoids={new Set(compareProfiles.map((profileItem) => profileItem.geoid ?? ""))}
             onAddCompareProfile={handleAddCompareProfile}
             onBack={() => setSurface("search")}
             onFeedback={setFeedback}
           />
-        ) : (
+        ) : null}
+        {discoveryVisited ? (
+          <div hidden={surface !== "ranking"}>
           <TopBottomPanel
+            key={discoverMode}
+            initialMode={discoverMode}
             config={config}
             comparedGeoids={new Set(compareProfiles.map((profileItem) => profileItem.geoid ?? ""))}
             onAddCompareProfile={handleAddCompareProfile}
             onBack={() => setSurface("search")}
           />
-        )}
+          </div>
+        ) : null}
 
         {surface === "search" ? (
           <div className="results-stack">
+            {searchView === "results" ? (
+              <ExploreMap places={searchRows} onOpen={openSearchResult} onResolve={openLocation}
+                title={searchRows.length ? "Search results on the map" : "Explore the map"} />
+            ) : null}
+            {searchView === "results" && !lastSearchQuery && searchRows.length === 0 ? (
+              <div className="explore-start-grid">
+                <button type="button" onClick={() => openDiscovery()}><strong>Discover places</strong><span>Rank places by income, housing, population and more.</span><small>Ranking →</small></button>
+                <button type="button" onClick={() => openDiscovery("remoteness")}><strong>Explore spatial patterns</strong><span>Find places far from a threshold or characteristic.</span><small>Remoteness →</small></button>
+                <button type="button" onClick={() => openLocation()}><strong>Understand a location</strong><span>Resolve an address, coordinates or your current location.</span><small>GeoResolve →</small></button>
+              </div>
+            ) : null}
             {searchView === "results" && compareProfiles.length > 0 ? (
               <div className="compare-launch">
                 <button className="primary-button" onClick={() => setSearchView("compare")} type="button">
@@ -901,7 +956,7 @@ export default function App() {
               <article className="source-row">
                 <div className="source-heading">
                   <h3>Versions</h3>
-                  <p>GeoCompare Web v{__APP_VERSION__}</p>
+                  <p>GeoExplore v{__APP_VERSION__}</p>
                 </div>
                 <p className="source-provider">GeoCompare v{__GEOCOMPARE_VERSION__}</p>
                 <p className="source-provider">GeoResolve v{__GEORESOLVE_VERSION__}</p>
@@ -953,7 +1008,7 @@ export default function App() {
             </button>
           </div>
           <p className="footer-copy">
-            GeoCompare, GeoResolve, and GeoCompare Web &copy; {currentYear} Ian Dorsey. Open source under the MIT License.
+            GeoExplore · Powered by GeoCompare and GeoResolve · Open source under the MIT License · {currentYear}
           </p>
         </footer>
       </main>

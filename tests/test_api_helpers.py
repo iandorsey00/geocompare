@@ -88,3 +88,28 @@ def test_api_reports_package_version():
     from geocompare.interfaces.api import create_app
 
     assert create_app().openapi()["info"]["version"] == __version__
+
+
+def test_profile_map_points_are_valid_public_reference_coordinates():
+    profile = _profile("Test place", "Test place")
+    profile.rc = {"latitude": 35.4, "longitude": -119.1, "population": 1000}
+    assert _serialize_profile(profile, include_metrics=False)["coordinates"] == {
+        "latitude": 35.4,
+        "longitude": -119.1,
+    }
+    profile.rc["latitude"] = float("nan")
+    assert _serialize_profile(profile)["coordinates"] is None
+
+
+def test_similarity_explanation_accounts_for_weighted_distance():
+    from geocompare.interfaces.api import _serialize_similarity_row
+
+    reference = SimpleNamespace(ws={"app": {"density": 4.0, "rooms": 1.0}})
+    other = SimpleNamespace(name="Peer", ws={"app": {"density": 0.0, "rooms": 3.0}})
+    reference.distance = lambda profile, mode: 20**0.5
+    result = _serialize_similarity_row(reference, other, "app")
+    assert result["distance"] == 20**0.5
+    assert result["differences"] == [
+        {"metric": "density", "share": 0.8},
+        {"metric": "rooms", "share": 0.2},
+    ]

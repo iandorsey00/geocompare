@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — GeoExplore
+
+- Rebranded the browser app as GeoExplore, retaining the GeoCompare package, CLI and API.
+- Added a unified map-centered exploration workspace, location handoff, and persistent comparison context.
+- Added geographic reference-point maps for search, ranking, remoteness, nearest and similarity results.
+- Explained weighted similarity distance contributions without changing the ranking model.
+- Added deterministic ranking CSV and draft wiki exports, and KML export of public map reference points.
+- Added research/source caveats, privacy guidance, and regression tests.
+
 ## 0.16.0 — 2026-12-05
 
 This release establishes the consolidated GeoCompare baseline. The existing

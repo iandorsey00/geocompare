@@ -11,7 +11,7 @@ type MapPanelProps = {
 
 function getTileLayerConfig(_isDarkMode: boolean) {
   return {
-    url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   };
 }
@@ -196,6 +196,11 @@ export function MapPanel({ profile }: MapPanelProps) {
       subtitle=""
       actions={
         <div className="panel-action-links">
+          {profile.coordinates ? (
+            <a className="text-link" href={`https://www.openstreetmap.org/?mlat=${profile.coordinates.latitude}&mlon=${profile.coordinates.longitude}#map=11/${profile.coordinates.latitude}/${profile.coordinates.longitude}`} rel="noreferrer" target="_blank">
+              OpenStreetMap
+            </a>
+          ) : null}
           <a className="text-link" href={googleHref} rel="noreferrer" target="_blank">
             Open in Google Maps
           </a>

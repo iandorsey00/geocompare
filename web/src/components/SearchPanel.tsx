@@ -63,7 +63,7 @@ export function SearchPanel({
                 setShowSuggestions(true);
               }}
               onFocus={() => setShowSuggestions(true)}
-              placeholder="San Francisco, Queens County, Bethesda, tract..."
+              placeholder="Place, address, coordinates, or map URL"
             />
             {query ? (
               <button

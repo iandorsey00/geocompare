@@ -275,6 +275,7 @@ export function DetailPanel({ selected, profile, isLoading, actions }: DetailPan
             {actions ? <div className="profile-actions">{actions}</div> : null}
           </div>
           <MapPanel profile={profile} />
+          <p className="analysis-note">Profiles combine public estimates and available overlays. Geography boundaries, data years and sampling uncertainty matter; an area average does not describe every resident.</p>
           {PROFILE_SECTIONS.map((section) => {
             const rows = section.rows.map((row) => renderMetricRow(profile, row)).filter(Boolean);
             if (rows.length === 0) {

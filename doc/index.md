@@ -11,6 +11,8 @@ the codebase and be reviewed in normal commits.
 - [Argument Types](./argument-types.md)
 - [Remote Access](./remote-access.md)
 - [Web App](../web/README.md)
+- [GeoExplore workflows](exploration.md)
+- [Research and Wikipedia table exports](wiki-tables.md)
 
 ## Reference
 

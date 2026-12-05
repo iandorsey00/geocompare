@@ -1,4 +1,5 @@
 import importlib.util
+import math
 import os
 from functools import lru_cache
 from pathlib import Path
@@ -22,6 +23,24 @@ def _format_display_name(profile, official_labels=False):
     return profile.name
 
 
+def _profile_coordinates(profile):
+    """Only expose valid, public geography reference coordinates."""
+    values = getattr(profile, "rc", {}) or {}
+    try:
+        latitude = float(values["latitude"])
+        longitude = float(values["longitude"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    if not (
+        math.isfinite(latitude)
+        and math.isfinite(longitude)
+        and -90 <= latitude <= 90
+        and -180 <= longitude <= 180
+    ):
+        return None
+    return {"latitude": latitude, "longitude": longitude}
+
+
 def _serialize_profile(profile, official_labels=False, include_metrics=True):
     payload = {
         "name": _format_display_name(profile, official_labels=official_labels),
@@ -33,6 +52,7 @@ def _serialize_profile(profile, official_labels=False, include_metrics=True):
         "population": (
             getattr(profile, "rc", {}).get("population") if getattr(profile, "rc", None) else None
         ),
+        "coordinates": _profile_coordinates(profile),
         "counties": list(getattr(profile, "counties", []) or []),
         "counties_display": list(getattr(profile, "counties_display", []) or []),
     }
@@ -118,12 +138,27 @@ def _serialize_nearest_row(profile, distance_miles, official_labels=False, kilom
 
 
 def _serialize_similarity_row(reference, profile, mode, official_labels=False):
-    return {
+    result = {
         "geography": _serialize_profile(
             profile, official_labels=official_labels, include_metrics=False
         ),
         "distance": float(reference.distance(profile, mode=mode)),
     }
+    # Explain the existing weighted Euclidean distance without changing ranking.
+    reference_weights = getattr(reference, "ws", {}).get(mode, {})
+    candidate_weights = getattr(profile, "ws", {}).get(mode, {})
+    differences = [
+        (metric, float((weight - candidate_weights[metric]) ** 2))
+        for metric, weight in reference_weights.items()
+        if metric in candidate_weights
+    ]
+    total = sum(value for _, value in differences)
+    result["differences"] = [
+        {"metric": metric, "share": value / total}
+        for metric, value in sorted(differences, key=lambda item: -item[1])
+        if total > 0 and value > 0
+    ]
+    return result
 
 
 def _build_service(sqlite_path=None):
@@ -190,19 +225,28 @@ def create_app():
             raise HTTPException(status_code=400, detail=str(exc))
 
     def _similarity_response(name, mode, rows, official_labels=False):
+        service = get_service()
+        fetch_profile = getattr(service, "_fetch_profile_by_geoid", None)
+        results = []
+        for row in rows:
+            result = _serialize_similarity_row(rows[0], row, mode, official_labels)
+            # Legacy GeoVectors do not contain reference coordinates. Retrieve only
+            # returned profiles, so existing databases need no schema rebuild.
+            geoid = result["geography"].get("geoid")
+            if geoid and not result["geography"]["coordinates"] and callable(fetch_profile):
+                try:
+                    detail = fetch_profile(geoid)
+                    result["geography"] = _serialize_profile(
+                        detail, official_labels=official_labels, include_metrics=False
+                    )
+                except ValueError:
+                    pass  # An unmatched legacy vector is still a valid similarity result.
+            results.append(result)
         return {
             "query": name,
             "mode": "similar-form" if mode == "app" else "similar",
-            "count": len(rows),
-            "results": [
-                _serialize_similarity_row(
-                    rows[0],
-                    row,
-                    mode=mode,
-                    official_labels=official_labels,
-                )
-                for row in rows
-            ],
+            "count": len(results),
+            "results": results,
         }
 
     @app.get("/health")

@@ -1,5 +1,8 @@
 # Portfolio Screenshots
 
+The checked-in captures illustrate the GeoCompare v0.16.0 baseline. The current
+GeoExplore interface uses the same geographic profiles with an exploration workspace.
+
 Curated screenshots for showing GeoCompare Web in portfolios, project listings, and social posts.
 
 ## Sequence

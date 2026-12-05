@@ -12,6 +12,8 @@ import type {
   SelectedRow,
   SimilarityRow,
 } from "../lib/types";
+import { ExploreMap } from "./ExploreMap";
+import { downloadFile, rankingCsv, rankingWikitext } from "../lib/table-export";
 import { DetailPanel } from "./DetailPanel";
 import { NearestPanel } from "./NearestPanel";
 import { ResultsTable } from "./ResultsTable";
@@ -20,6 +22,7 @@ import { SimilarityPanel } from "./SimilarityPanel";
 
 type TopBottomPanelProps = {
   config: ApiConfig;
+  initialMode?: QueryMode;
   comparedGeoids: Set<string>;
   onAddCompareProfile: (profile: GeographyProfile) => void;
   onBack: () => void;
@@ -130,8 +133,8 @@ function buildScope(form: RankingFormState) {
   return form.geographyScope;
 }
 
-export function TopBottomPanel({ config, comparedGeoids, onAddCompareProfile, onBack }: TopBottomPanelProps) {
-  const [mode, setMode] = useState<QueryMode>("ranking");
+export function TopBottomPanel({ config, initialMode = "ranking", comparedGeoids, onAddCompareProfile, onBack }: TopBottomPanelProps) {
+  const [mode, setMode] = useState<QueryMode>(initialMode);
   const [showAdvancedRemoteness, setShowAdvancedRemoteness] = useState(false);
   const [form, setForm] = useState<RankingFormState>(initialState);
   const [remotenessThreshold, setRemotenessThreshold] = useState("100000");
@@ -702,7 +705,15 @@ export function TopBottomPanel({ config, comparedGeoids, onAddCompareProfile, on
             </div>
             {rows.length > 0 ? (
               <div className="ranking-results">
-                <p className="section-label">Results</p>
+                <div className="result-toolbar">
+                  <p className="section-label">Results</p>
+                  <div className="export-actions">
+                    <button type="button" className="text-link" onClick={() => downloadFile("geoexplore-ranking.csv", rankingCsv(rows, resultMetricLabel), "text/csv;charset=utf-8")}>Download CSV</button>
+                    <button type="button" className="text-link" onClick={() => downloadFile("geoexplore-ranking.wiki", rankingWikitext(rows, resultMetricLabel), "text/plain;charset=utf-8")}>Download wiki table</button>
+                  </div>
+                </div>
+                <p className="analysis-note">Exports contain the displayed result set. Verify dataset vintage, geography scope, units and source citations before publication.</p>
+                <ExploreMap title="Ranked places on the map" places={rows.map((row) => row.geography)} onOpen={(place) => { void openProfileFromSummary(place); }} />
                 <div className="metrics-list">
                   {rows.map((row, index) => {
                     const countyLabel = row.geography.counties_display.join(", ");
@@ -739,6 +750,10 @@ export function TopBottomPanel({ config, comparedGeoids, onAddCompareProfile, on
             ) : null}
           </SectionCard>
         ) : (
+          <div className="remoteness-result-stack">
+          {remotenessRows.length ? <ExploreMap title="Remote places on the map"
+            places={remotenessRows.map((row) => row.candidate)}
+            onOpen={(place) => { void openProfileFromSummary(place); }} /> : null}
           <ResultsTable
             resultKind="remoteness"
             rows={remotenessRows}
@@ -753,6 +768,7 @@ export function TopBottomPanel({ config, comparedGeoids, onAddCompareProfile, on
             title=""
             subtitle={feedback}
           />
+          </div>
         )
       ) : (
         <div className="profile-view">

@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { formatNumber } from "../lib/format";
 import { countiesByState, stateOptions } from "../lib/geo-options";
 import type { GeographyProfile, SimilarityMode, SimilarityRow } from "../lib/types";
+import { ExploreMap } from "./ExploreMap";
 import { SectionCard } from "./SectionCard";
 
 type SimilarityPanelProps = {
@@ -263,6 +264,9 @@ export function SimilarityPanel({
 
       {rows.length > 0 ? (
         <div className="ranking-results">
+          <p className="analysis-note">Lower scores indicate a closer match in the selected weighted model. The largest differences explain contributors to the squared distance, not causes or a probability of similarity.</p>
+          <ExploreMap title="Similar places on the map" places={rows.map((row) => row.geography)}
+            onOpen={(place) => { const match = rows.find((row) => row.geography === place); if (match) onOpen(match); }} />
           <div className="metrics-list">
             {rows.map((row, index) => (
               <button
@@ -282,6 +286,12 @@ export function SimilarityPanel({
                 <strong className="ranking-metric-value">{formatNumber(row.distance)}</strong>
                 <span className="ranking-population-label">Population</span>
                 <span className="ranking-metric-label">{metricLabel}</span>
+                {row.differences?.length ? (
+                  <span className="similar-differences">
+                    Largest differences: {row.differences.slice(0, 3).map(({ metric, share }) =>
+                      `${metric.replace(/_/g, " ")} (${Math.round(share * 100)}%)`).join(" · ")}
+                  </span>
+                ) : null}
               </button>
             ))}
           </div>

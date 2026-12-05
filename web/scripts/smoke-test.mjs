@@ -82,11 +82,25 @@ try {
 
   await page.goto(webUrl);
   const search = page.getByRole("textbox", { name: /Search term/ });
+  await page.getByRole("heading", { name: "Explore the map", exact: true }).waitFor();
+  await search.fill("Demo");
+  await page.locator("form").getByRole("button", { name: "Search", exact: true }).click();
+  await page.getByRole("heading", { name: "Search results on the map" }).waitFor();
+  await page.getByText("3 of 3 results mapped", { exact: false }).waitFor();
+  const kmlDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download KML" }).click();
+  const kml = await kmlDownload;
+  assert.match(await readFile(await kml.path(), "utf8"), /<Placemark>/);
   await search.fill("Demo Alpha city, California");
   await page.locator("form").getByRole("button", { name: "Search", exact: true }).click();
   await page.getByRole("heading", { name: "Demo Alpha city, California", exact: true }).waitFor();
   // The bundled API does not expose the optional map-links endpoint.
   await page.getByRole("link", { name: "Open in Google Maps" }).waitFor();
+  await page.getByRole("button", { name: "Find closest", exact: true }).click();
+  await page.getByRole("heading", { name: "Nearby places on the map" }).waitFor();
+  await page.getByRole("button", { name: "Find similar", exact: true }).click();
+  await page.getByRole("heading", { name: "Similar places on the map" }).waitFor();
+  await page.getByText(/Largest differences:/).first().waitFor();
   await page.getByRole("button", { name: "Add to compare", exact: true }).click();
 
   await search.fill("Demo Beta city, California");
@@ -94,16 +108,32 @@ try {
   await page.getByRole("heading", { name: "Demo Beta city, California", exact: true }).waitFor();
   await page.getByRole("button", { name: "Add to compare", exact: true }).click();
   await page.getByRole("button", { name: "Compare 2 geographies", exact: true }).first().click();
-  await page.getByText("Demo Alpha city, California", { exact: true }).first().waitFor();
-  await page.getByText("Demo Beta city, California", { exact: true }).first().waitFor();
+  await page.locator(".compare-name").getByText("Demo Alpha city, California", { exact: true }).waitFor();
+  await page.locator(".compare-name").getByText("Demo Beta city, California", { exact: true }).waitFor();
 
-  await page.getByRole("button", { name: "GeoCompare", exact: true }).click();
-  await page.getByRole("button", { name: "Ranking", exact: true }).click();
+  await page.getByRole("button", { name: "GeoExplore", exact: true }).click();
+  await page.getByRole("button", { name: "Discover", exact: true }).click();
   await page.getByRole("button", { name: "Run ranking", exact: true }).click();
   await page.getByText("Demo Gamma city, California", { exact: true }).first().waitFor();
+  await page.getByRole("heading", { name: "Ranked places on the map" }).waitFor();
+  const exportDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download wiki table" }).click();
+  const wiki = await exportDownload;
+  assert.equal(wiki.suggestedFilename(), "geoexplore-ranking.wiki");
+  assert.match(await readFile(await wiki.path(), "utf8"), /Demo Gamma city, California/);
+
+  // Switching to Explore does not discard the last completed discovery.
+  await page.getByRole("button", { name: "Explore", exact: true }).click();
+  await search.fill("37.77, -122.42");
+  await page.locator("form").getByRole("button", { name: "Search", exact: true }).click();
+  await page.getByPlaceholder("1600 Pennsylvania Ave NW, Washington, DC 20500").waitFor();
+  assert.equal(await page.getByPlaceholder("1600 Pennsylvania Ave NW, Washington, DC 20500").inputValue(), "37.77, -122.42");
+  assert.equal(new URL(page.url()).search, "");
+  await page.getByRole("button", { name: "Discover", exact: true }).click();
+  await page.getByRole("heading", { name: "Ranked places on the map" }).waitFor();
 
   await page.getByRole("button", { name: "API", exact: true }).click();
-  await page.getByText(`GeoCompare Web v${version}`, { exact: true }).waitFor();
+  await page.getByText(`GeoExplore v${version}`, { exact: true }).waitFor();
   await page.getByText(`GeoCompare v${version}`, { exact: true }).waitFor();
 
   // A second viewport checks that a direct profile link remains usable on mobile.
@@ -111,7 +141,7 @@ try {
   await page.goto(`${webUrl}/?geoid=1600000US0699991`);
   await page.getByRole("heading", { name: "Demo Alpha city, California", exact: true }).waitFor();
   assert.deepEqual(pageErrors, []);
-  console.log(`Browser smoke test passed: desktop search, profiles, compare, ranking, version, and mobile profile (${version})`);
+  console.log(`Browser smoke test passed: map search, profiles, compare, ranking, exports, location routing, version, and mobile profile (${version})`);
 } finally {
   await browser?.close();
   for (const child of processes.reverse()) child.kill("SIGTERM");

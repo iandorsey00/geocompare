@@ -7,6 +7,8 @@ import { SectionCard } from "./SectionCard";
 
 type GeoResolvePanelProps = {
   config: ApiConfig;
+  initialQuery?: string;
+  onExploreProfile?: (profile: GeographyProfile) => void;
   comparedGeoids: Set<string>;
   onAddCompareProfile: (profile: GeographyProfile) => void;
   onBack: () => void;
@@ -180,13 +182,15 @@ function candidateProfileNames(item: ResolvedItem, resolved: GeoResolveResult | 
 
 export function GeoResolvePanel({
   config,
+  initialQuery = "",
+  onExploreProfile,
   comparedGeoids,
   onAddCompareProfile,
   onBack,
   onFeedback,
 }: GeoResolvePanelProps) {
   const api = useMemo(() => new GeoCompareApi(config), [config]);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [isResolving, setIsResolving] = useState(false);
   const [isResolvingCurrentLocation, setIsResolvingCurrentLocation] = useState(false);
   const [isLoadingProfile, setIsLoadingProfile] = useState(false);
@@ -332,6 +336,7 @@ export function GeoResolvePanel({
           </button>
         }
       >
+        <p className="analysis-note">Locations are sent to the configured GeoResolve service when you resolve them. They are not added to share links.</p>
         <form className="resolve-form" onSubmit={handleResolve}>
           <label>
             <span>Query</span>
@@ -483,6 +488,11 @@ export function GeoResolvePanel({
             actions={
               profile ? (
                 <div className="profile-actions">
+                  {onExploreProfile ? (
+                    <button type="button" className="text-link" onClick={() => onExploreProfile(profile)}>
+                      Explore this geography
+                    </button>
+                  ) : null}
                   <button className="text-link" onClick={() => onAddCompareProfile(profile)} type="button">
                     {profile.geoid && comparedGeoids.has(profile.geoid) ? "Added to compare" : "Add to compare"}
                   </button>

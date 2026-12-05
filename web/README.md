@@ -1,14 +1,16 @@
-# GeoCompare Web
+# GeoExplore Web
 
-The React/TypeScript browser interface for [GeoCompare](../README.md).
+The React/TypeScript geographic discovery interface for [GeoExplore](../README.md).
 It uses the read-only GeoCompare API in the same repository and optionally the
 independent GeoResolve API.
 
 ## Capabilities
 
-- Search by geography name and view demographic profiles and boundaries.
-- Compare profiles, rank geographies, and run nearest and remoteness queries.
-- Explore demographic and built-form similarity.
+- Search by geography name, explore mapped results, and view demographic profiles and boundaries.
+- Select a reference point on the map or route address/coordinate inputs to GeoResolve for confirmation.
+- Compare profiles, rank geographies, and run nearest and remoteness queries. The comparison selection and latest discovery remain accessible while navigating.
+- Download displayed ranking results as CSV or a draft MediaWiki table, and mapped reference points as KML for Google Earth.
+- Explore demographic and built-form similarity, including weighted distance contributions and mapped results.
 - Resolve addresses, coordinates, map URLs, or current location with GeoResolve.
 - Open maps and Street View, and inspect data sources. The browser generates map links locally when an optional backend map-link endpoint is unavailable.
 

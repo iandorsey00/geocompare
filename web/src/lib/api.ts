@@ -71,7 +71,7 @@ function normalizeSimilarityResponse(raw: unknown, defaultMode: "similar" | "sim
   const payload = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
   const rawResults = Array.isArray(payload.results) ? payload.results : Array.isArray(raw) ? raw : [];
   const results = rawResults
-    .map((row) => {
+    .map<SimilarityResponse["results"][number] | null>((row) => {
       const item = typeof row === "object" && row !== null ? (row as Record<string, unknown>) : null;
       if (!item) {
         return null;
@@ -97,6 +97,11 @@ function normalizeSimilarityResponse(raw: unknown, defaultMode: "similar" | "sim
       return {
         geography,
         distance,
+        differences: Array.isArray(item.differences)
+          ? item.differences.filter((entry): entry is { metric: string; share: number } =>
+              typeof entry?.metric === "string" && typeof entry?.share === "number"
+              && Number.isFinite(entry.share) && entry.share >= 0 && entry.share <= 1)
+          : undefined,
       };
     })
     .filter((row): row is SimilarityResponse["results"][number] => row !== null);

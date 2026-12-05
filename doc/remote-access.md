@@ -48,7 +48,11 @@ geocompare-api
 - `GET /remoteness?...`
 - `GET /local-average?...`
 
-These endpoints are read-only and return JSON.
+These endpoints are read-only and return JSON. GeoExplore uses the existing
+query routes with two additive response fields: `coordinates` on geography
+summaries (nullable Census reference points), and `differences` on similarity
+rows (shares of weighted squared distance). Existing SQLite products remain
+usable; no schema change is needed.
 
 Similarity API notes:
 

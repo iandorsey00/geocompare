@@ -1,9 +1,10 @@
-# GeoCompare repository guidance
+# GeoExplore repository guidance
 
 Follow the shared [project guidelines](https://github.com/iandorsey00/guidelines).
 Read their Codex handoff and relevant engineering guidance when starting work.
 
-- Keep the Python engine, CLI and API independently installable from the web app.
+- Keep the GeoCompare Python engine, CLI and API independently installable from the GeoExplore web app.
+- Preserve existing user-facing capabilities; consult the user before removing a redundant or unnecessary feature.
 - Use descriptive names, clear control flow, and concise comments for intent,
   assumptions, invariants, and non-obvious edge cases.
 - Preserve existing public contracts unless a change is explicitly requested.

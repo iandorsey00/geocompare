@@ -1,10 +1,14 @@
-# GeoCompare
+# GeoExplore
 
-GeoCompare builds and queries standardized demographic and geographic data
-products from public datasets. Explore places using the CLI, a read-only HTTP
-API, or the browser app.
+**Understand and discover places.**
 
-![GeoCompare web profile showing a city boundary map](web/docs/portfolio/screenshots/01-profile-overview.png)
+GeoExplore is an interactive geographic discovery workspace built on the
+GeoCompare analytical engine. Search for a place, explore a map, discover
+ranked or remote places, compare profiles, and investigate nearby or similar
+geographies. The existing `geocompare` Python package, CLI and read-only HTTP
+API remain independently usable.
+
+See the [exploration guide](doc/exploration.md) for workflows and the [table export guide](doc/wiki-tables.md) for reproducible research.
 
 ## Project structure
 
@@ -73,6 +77,8 @@ Python and frontend checks also run independently in CI.
 
 - [Changelog](CHANGELOG.md)
 - [Documentation index](doc/index.md)
+- [GeoExplore workflows](doc/exploration.md)
+- [Research and Wikipedia table exports](doc/wiki-tables.md)
 - [Architecture](doc/architecture.md)
 - [CLI commands](doc/commands.md)
 - [API and remote access](doc/remote-access.md)

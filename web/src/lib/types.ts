@@ -11,6 +11,7 @@ export type GeographySummary = {
   state: string | null;
   geoid: string | null;
   population?: number | string | null;
+  coordinates?: { latitude: number; longitude: number } | null;
   counties: string[];
   counties_display: string[];
 };
@@ -58,6 +59,7 @@ export type SimilarityMode = "similar" | "similar-form";
 export type SimilarityRow = {
   geography: GeographySummary;
   distance: number;
+  differences?: { metric: string; share: number }[];
 };
 
 export type SimilarityResponse = {

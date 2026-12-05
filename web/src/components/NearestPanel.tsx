@@ -2,6 +2,7 @@ import { useState } from "react";
 import { formatNumber } from "../lib/format";
 import { POPULATION_FILTER_OPTIONS } from "../lib/query-options";
 import type { GeographyProfile, NearestRow } from "../lib/types";
+import { ExploreMap } from "./ExploreMap";
 import { SectionCard } from "./SectionCard";
 
 type NearestPanelProps = {
@@ -103,6 +104,9 @@ export function NearestPanel({ profile, rows, isLoading, statusText, onRun, onOp
 
       {rows.length > 0 ? (
         <div className="ranking-results">
+          <p className="analysis-note">Distances are straight-line distances between geographic reference points, not driving times.</p>
+          <ExploreMap title="Nearby places on the map" places={[profile, ...rows.map((row) => row.geography)]}
+            onOpen={(place) => { const match = rows.find((row) => row.geography === place); if (match) onOpen(match); }} />
           <div className="metrics-list">
             {rows.map((row, index) => (
               <button
