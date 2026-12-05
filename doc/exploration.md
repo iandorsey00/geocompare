@@ -43,7 +43,9 @@ from area averages.
 
 ## Mapping direction
 
-OpenStreetMap remains the default basemap; optional proprietary imagery should
+OpenStreetMap remains the default basemap. When tiles cannot load, the explorer
+falls back to bundled public Census state outlines for orientation. Optional
+proprietary imagery should
 be a separate provider, not mixed or cached contrary to its license. Existing
 external Google Maps and Street View links work without API keys. Google Maps
 has a paid/keyed in-app JavaScript API. Google Earth on the web does not have an

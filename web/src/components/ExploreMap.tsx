@@ -22,6 +22,7 @@ export function ExploreMap({ places = [], onOpen, onResolve, title = "Explore th
   const openHandler = useRef(onOpen);
   openHandler.current = onOpen;
   const [point, setPoint] = useState<LocationPoint | null>(null);
+  const [basemapStatus, setBasemapStatus] = useState("");
   const mappedPlaces = places.filter((place) => geographyPoint(place));
 
   useEffect(() => {
@@ -35,10 +36,47 @@ export function ExploreMap({ places = [], onOpen, onResolve, title = "Explore th
       markerZoomAnimation: false,
     }).setView(nationalCenter, 4);
     map.current = instance;
-    L.tileLayer(tiles, {
+    const tileLayer = L.tileLayer(tiles, {
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       maxZoom: 19,
-    }).addTo(instance);
+    });
+    let alive = true;
+    let hasTiles = false;
+    let fallbackRequested = false;
+    let fallback: L.GeoJSON | null = null;
+    tileLayer.on("tileload", () => {
+      if (!alive) return;
+      hasTiles = true;
+      setBasemapStatus("");
+      fallback?.remove();
+      fallback = null;
+    });
+    tileLayer.on("tileerror", () => {
+      if (!alive || hasTiles || fallbackRequested) return;
+      fallbackRequested = true;
+      setBasemapStatus("Basemap unavailable. Loading the public state outline…");
+      void fetch(`${import.meta.env.BASE_URL}reference/us-states.geojson`)
+        .then((response) => {
+          if (!response.ok) throw new Error("Reference outline unavailable");
+          return response.json() as Promise<GeoJSON.FeatureCollection>;
+        })
+        .then((outline) => {
+          if (!alive || hasTiles) return;
+          fallback = L.geoJSON(outline, {
+            interactive: false,
+            style: { color: "#69879b", weight: 1, fillColor: "#c4d8dc", fillOpacity: 0.32 },
+          }).addTo(instance);
+          fallback.bringToBack();
+          markers.current?.eachLayer((layer) => {
+            if (layer instanceof L.Path) layer.bringToFront();
+          });
+          setBasemapStatus("Offline outline · U.S. Census TIGERweb, generalized ACS 2022");
+        })
+        .catch(() => {
+          if (alive && !hasTiles) setBasemapStatus("Basemap unavailable. Search and result points still work.");
+        });
+    });
+    tileLayer.addTo(instance);
     markers.current = L.layerGroup().addTo(instance);
     if (onResolve) {
       instance.on("click", (event: L.LeafletMouseEvent) => {
@@ -46,7 +84,6 @@ export function ExploreMap({ places = [], onOpen, onResolve, title = "Explore th
         setPoint({ latitude: lat, longitude: ((lng + 180) % 360 + 360) % 360 - 180 });
       });
     }
-    let alive = true;
     const resize = new ResizeObserver(() => {
       if (alive && container.current?.clientWidth && container.current.clientHeight) {
         instance.invalidateSize({ animate: false, pan: false });
@@ -56,6 +93,7 @@ export function ExploreMap({ places = [], onOpen, onResolve, title = "Explore th
     return () => {
       alive = false;
       resize.disconnect();
+      tileLayer.off();
       instance.stop();
       instance.remove();
       markers.current = null;
@@ -101,6 +139,7 @@ export function ExploreMap({ places = [], onOpen, onResolve, title = "Explore th
         ) : onResolve ? <span className="map-hint">Click the map to select a location.</span> : null}
       </div>
       <div ref={container} className="explore-map map-canvas" aria-label="Interactive geographic map" />
+      {basemapStatus && <p className="map-note" role="status">{basemapStatus}</p>}
       {places.length > 0 && (
         <div className="result-toolbar">
           <p className="map-note">Select a point or use the result list to open a profile. Points represent Census reference coordinates.</p>

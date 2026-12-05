@@ -83,6 +83,7 @@ try {
   await page.goto(webUrl);
   const search = page.getByRole("textbox", { name: /Search term/ });
   await page.getByRole("heading", { name: "Explore the map", exact: true }).waitFor();
+  await page.getByText("Offline outline", { exact: false }).waitFor();
   await search.fill("Demo");
   await page.locator("form").getByRole("button", { name: "Search", exact: true }).click();
   await page.getByRole("heading", { name: "Search results on the map" }).waitFor();
