@@ -10,7 +10,7 @@ independent GeoResolve API.
 - Compare profiles, rank geographies, and run nearest and remoteness queries.
 - Explore demographic and built-form similarity.
 - Resolve addresses, coordinates, map URLs, or current location with GeoResolve.
-- Open maps and Street View, and inspect data sources.
+- Open maps and Street View, and inspect data sources. The browser generates map links locally when an optional backend map-link endpoint is unavailable.
 
 ## Development
 
@@ -42,7 +42,21 @@ variable for credentials, since those are included in the client bundle.
 
 Set `GEOCOMPARE_PUBLIC_URL` at build time for canonical and social-preview links,
 and optionally `GEORESOLVE_VERSION` for service version display. The GeoCompare
-API and web package versions come directly from their source declarations.
+API and web package versions share the [product release version](../doc/versioning.md).
+
+## Browser smoke test
+
+With the Python development and web extras installed and activated, build the
+frontend and run the smoke test against a temporary synthetic database:
+
+```bash
+npm run build
+npx playwright install chromium
+npm run smoke:browser
+```
+
+Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to use an existing Chromium installation.
+The test starts and stops loopback-only services and does not query live data.
 
 ## Structure
 

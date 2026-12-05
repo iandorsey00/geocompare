@@ -63,3 +63,13 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install API for browser smoke test
+        working-directory: .
+        run: python -m pip install -e ".[web]"
+      - name: Install browser
+        run: npx playwright install --with-deps chromium
+      - name: Browser smoke test
+        run: npm run smoke:browser

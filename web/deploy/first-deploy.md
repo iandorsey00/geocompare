@@ -136,7 +136,19 @@ Then test in the UI:
 - map display
 - footer `Sources` link
 
-## 6. Rollback
+## 6. Release and rollback
+
+Before upgrading, record the currently deployed backend revision, web artifact,
+Python and Node versions, and the SQLite schema/data vintage. Back up the
+database and keep a copy of the working static build. Use the same GeoCompare
+release for the backend and web app; the stack helper updates the configured
+branch, so confirm it points to the intended release before running it.
+
+For rollback, restore the previous backend revision and its Python environment,
+restart the API service, and restore the matching static build. Restore the
+SQLite backup only if the upgrade changed the data/schema or the new version
+cannot read it. Verify all health endpoints and representative queries as above.
+
 
 SQLite rollback:
 

@@ -1,7 +1,7 @@
 {
   "name": "geocompare-web",
   "private": true,
-  "version": "0.4.54",
+  "version": "0.16.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "portfolio:capture": "node scripts/capture-portfolio.mjs",
     "deploy:droplet": "./deploy/deploy-static.sh",
-    "deploy:stack": "bash ./deploy/deploy-stack.sh"
+    "deploy:stack": "bash ./deploy/deploy-stack.sh",
+    "smoke:browser": "node scripts/smoke-test.mjs"
   },
   "dependencies": {
     "@types/leaflet": "^1.9.21",

@@ -10,6 +10,9 @@ The web source was imported from its former standalone repository at
 history contained deployment details that should not be copied into this
 repository. Existing GeoCompare history is unchanged.
 
+Release 0.16.0 establishes this baseline and synchronizes the component versions.
+See [CHANGELOG.md](CHANGELOG.md) for the release scope.
+
 This baseline intentionally preserves existing query and interface behavior.
 A future geographic-discovery redesign is a separate product phase.
 

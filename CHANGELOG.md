@@ -1,0 +1,38 @@
+# Changelog
+
+## 0.16.0 — 2026-12-05
+
+This release establishes the consolidated GeoCompare baseline. The existing
+geographic discovery features, calculations, and interface are retained.
+
+### Changed
+
+- GeoCompare Web is now maintained in the same repository as the Python engine,
+  CLI, GUI, and API, under `web/`.
+- The Python package, API, and browser app share one product version; GeoResolve
+  remains a separate service.
+- Updated supported runtimes to Python 3.11+ and Node.js 22.13+ on the Node 22 LTS
+  line (Node 24+ recommended).
+- Refreshed dependencies, code style, configuration, documentation, and CI.
+- Local web development forwards API requests to the local backend by default.
+
+### Fixed
+
+- Included the bundled neighborhood reference data in the standalone Python wheel.
+- Removed machine-specific defaults and deployment-specific metadata from source.
+- Added tests for API version reporting, client routes, packaging, and version
+  consistency, plus a browser smoke test against synthetic data.
+- Corrected the API reference to distinguish bundled endpoints from optional
+  map-link support; the existing local browser fallback is unchanged.
+
+### Upgrade notes
+
+- Clone or update the GeoCompare repository; use `web/` to build the browser app.
+- Install Python and Node versions supported by this release before deploying.
+- Reinstall Python extras and run `npm ci` in `web/`.
+- Existing SQLite data products remain separate; no schema migration is introduced
+  in this release. Back up the deployed data product before changing software.
+- Keep GeoResolve configuration separate. The discovery-focused product redesign
+  is intentionally not part of this release.
+
+See the [README](README.md) and [deployment guide](web/deploy/first-deploy.md).

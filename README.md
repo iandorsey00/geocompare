@@ -71,6 +71,7 @@ Python and frontend checks also run independently in CI.
 
 ## Documentation
 
+- [Changelog](CHANGELOG.md)
 - [Documentation index](doc/index.md)
 - [Architecture](doc/architecture.md)
 - [CLI commands](doc/commands.md)
