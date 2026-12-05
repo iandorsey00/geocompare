@@ -12,7 +12,7 @@ Curated screenshots for showing GeoCompare Web in portfolios, project listings, 
 
 ## Capture
 
-From the repository root:
+From the repository's `web/` directory:
 
 ```bash
 npm run portfolio:capture

@@ -40,7 +40,7 @@ See the [setup guide](doc/setup.md) for data requirements.
 
 ## Web development
 
-Install Node.js 22.12 or later (Node 24 recommended). In the activated Python
+Install Node.js 22.13+ on the Node 22 LTS line, or Node 24+ (recommended). In the activated Python
 environment, start the API:
 
 ```bash

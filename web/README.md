@@ -14,7 +14,7 @@ independent GeoResolve API.
 
 ## Development
 
-Requires Node.js 22.12+ (Node 24 recommended). From this directory:
+Requires Node.js 22.13+ on the Node 22 LTS line, or Node 24+ (recommended). From this directory:
 
 ```bash
 npm ci
@@ -37,7 +37,7 @@ Vite proxies the browser's same-origin routes:
 For direct API targets, Vite removes the public route prefix. For an existing
 reverse-proxy deployment, set `GEOCOMPARE_PROXY_TARGET` to preserve both prefixes.
 Copy [.env.example](.env.example) to `.env.local` to override defaults.
-Keep proxy credentials on the development server only; never use a `VITE_`
+Use HTTPS for authenticated remote proxy targets. Keep proxy credentials on the development server only; never use a `VITE_`
 variable for credentials, since those are included in the client bundle.
 
 Set `GEOCOMPARE_PUBLIC_URL` at build time for canonical and social-preview links,

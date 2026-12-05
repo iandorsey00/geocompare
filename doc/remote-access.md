@@ -67,6 +67,9 @@ Similarity API notes:
 ## Deployment notes
 
 - A `systemd` example unit is provided at `deploy/geocompare-api.service`.
+  Adapt its placeholders to the deployment account and data location. If using
+  the stack helper, install it as `geocompare.service` or set
+  `GEOCOMPARE_SERVICE` to match the installed unit.
 - Prefer binding the API to `127.0.0.1` and placing a reverse proxy such as
   Caddy or Nginx in front of it.
 - Keep the first deployment minimal:

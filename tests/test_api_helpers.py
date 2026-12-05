@@ -1,5 +1,7 @@
 from types import SimpleNamespace
 
+import pytest
+
 from geocompare.interfaces.api import (
     _serialize_local_average_row,
     _serialize_profile,
@@ -78,3 +80,11 @@ def test_serialize_local_average_row_converts_span_units():
     assert payload["local_average"] == 123456.0
     assert payload["neighbor_span"] == 5.0
     assert payload["span_unit"] == "mi"
+
+
+def test_api_reports_package_version():
+    pytest.importorskip("fastapi")
+    from geocompare import __version__
+    from geocompare.interfaces.api import create_app
+
+    assert create_app().openapi()["info"]["version"] == __version__

@@ -1,4 +1,2 @@
-pandas
-numpy
-geopy
-rapidfuzz>=3.0.0,<4.0.0
+# Compatibility entry point; project dependencies are declared in pyproject.toml.
+-e .

@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=69", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,7 +8,7 @@ dynamic = ["version"]
 description = "GeoCompare: compare demographic and geographic profiles for places"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = "MIT"
 authors = [
   { name = "GeoCompare contributors" }
 ]
@@ -21,13 +21,13 @@ dependencies = [
 
 [project.optional-dependencies]
 portfolio = [
-  "Pillow>=10,<13",
+  "Pillow>=13,<14",
 ]
 dev = [
   "pytest>=8.0.0",
   "httpx>=0.27,<1.0",
   "ruff>=0.6.0",
-  "black==26.3.1",
+  "black==26.10.1",
   "mypy>=1.10.0",
 ]
 web = [
@@ -42,6 +42,10 @@ geocompare-api = "geocompare.interfaces.api:main"
 
 [tool.setuptools.packages.find]
 include = ["geocompare*"]
+
+[tool.setuptools.package-data]
+# Keep the bundled public neighborhood seed available in installed packages.
+geocompare = ["reference/*.geojson"]
 
 [tool.setuptools.dynamic]
 version = { attr = "geocompare.__version__" }

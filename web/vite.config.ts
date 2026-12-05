@@ -33,6 +33,11 @@ export default defineConfig(({ mode }) => {
         ).toString("base64")}`
       : undefined;
 
+  // Never send real proxy credentials over an unencrypted HTTP connection.
+  if (remoteTarget && proxyAuth && new URL(remoteTarget).protocol !== "https:") {
+    throw new Error("Authenticated remote proxy targets must use HTTPS.");
+  }
+
   // A remote reverse proxy already understands /api and /georesolve-api.
   // Credentials stay in the dev server, never in the browser bundle.
   const remoteProxy: ProxyOptions | undefined = remoteTarget
