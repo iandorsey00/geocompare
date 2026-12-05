@@ -946,11 +946,8 @@ class Database:
         question_mark_substr = self.dbapi_qm_substr(columns_len)
 
         # CREATE TABLE statement
-        self.c.execute(
-            """CREATE TABLE %s
-                          (%s)"""
-            % (table_name, ", ".join(column_defs))
-        )
+        self.c.execute("""CREATE TABLE %s
+                          (%s)""" % (table_name, ", ".join(column_defs)))
 
         # Insert rows into table
         self.c.executemany(
@@ -1091,11 +1088,8 @@ class Database:
         column_defs.append("PRIMARY KEY(STATE, LOGRECNO)")
 
         this_table_name = "data"
-        self.c.execute(
-            """CREATE TABLE %s
-                          (%s)"""
-            % (this_table_name, ", ".join(column_defs))
-        )
+        self.c.execute("""CREATE TABLE %s
+                          (%s)""" % (this_table_name, ", ".join(column_defs)))
 
         geographies = self.c.execute("SELECT STUSAB, LOGRECNO, GEOID FROM geographies").fetchall()
         geoid_to_key = {row[2]: (row[0], row[1]) for row in geographies if row[2]}
@@ -1251,11 +1245,8 @@ class Database:
         column_defs.append("PRIMARY KEY(STATE, LOGRECNO)")
 
         # CREATE TABLE statement
-        self.c.execute(
-            """CREATE TABLE %s
-                          (%s)"""
-            % (this_table_name, ", ".join(column_defs))
-        )
+        self.c.execute("""CREATE TABLE %s
+                          (%s)""" % (this_table_name, ", ".join(column_defs)))
 
         # Map indices (idx) to elements from list
         def idx_map(idxs, list):
@@ -1311,8 +1302,7 @@ class Database:
                 set_clause = list(map(lambda x: x + " = ?", self.data_identifiers[table_id][2:]))
                 self.c.executemany(
                     """UPDATE %s SET %s
-                    WHERE STATE = ? AND LOGRECNO = ?"""
-                    % (this_table_name, ", ".join(set_clause)),
+                    WHERE STATE = ? AND LOGRECNO = ?""" % (this_table_name, ", ".join(set_clause)),
                     flip_els(rows),
                 )
 
@@ -1728,11 +1718,8 @@ class Database:
         column_defs.insert(0, "id INTEGER PRIMARY KEY")
 
         # CREATE TABLE statement
-        self.c.execute(
-            """CREATE TABLE %s
-                          (%s)"""
-            % (this_table_name, ", ".join(column_defs))
-        )
+        self.c.execute("""CREATE TABLE %s
+                          (%s)""" % (this_table_name, ", ".join(column_defs)))
 
         # Insert rows into merged table
         self.c.execute(

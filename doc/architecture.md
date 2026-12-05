@@ -1,6 +1,17 @@
 # Architecture Notes
 
-## Runtime Layers
+## Repository and runtime layers
+
+GeoCompare contains independently runnable Python and browser components.
+The web app uses HTTP JSON endpoints, not Python imports. GeoResolve remains an
+external service.
+
+- `web/`: React/TypeScript browser app and static build.
+- `deploy/` and `web/deploy/`: API and web/stack deployment templates.
+- `tests/` and `web/src/**/__tests__/`: Python and browser tests.
+- `doc/`: reference documentation; `docs/portfolio/`: CLI capture assets.
+
+The Python layers are:
 
 - `geocompare/interfaces`: CLI and GUI frontends.
 - `geocompare/services`: service layer used by interfaces.

@@ -3,6 +3,7 @@ import os
 from functools import lru_cache
 from pathlib import Path
 
+from geocompare import __version__
 from geocompare.repository.sqlite_repository import SQLiteRepository
 from geocompare.services.query_service import QueryService
 from geocompare.tools.query_syntax import build_context
@@ -152,7 +153,7 @@ def create_app():
         _optional_dependency_error("fastapi")
     from fastapi import FastAPI, HTTPException, Query
 
-    app = FastAPI(title="GeoCompare API", version="0.8.0")
+    app = FastAPI(title="GeoCompare API", version=__version__)
 
     def _translate_similarity_error(exc):
         message = str(exc)

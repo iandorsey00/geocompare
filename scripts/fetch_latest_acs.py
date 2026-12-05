@@ -38,7 +38,9 @@ from urllib.request import Request, urlopen
 
 ACS_ROOT = "https://www2.census.gov/programs-surveys/acs/summary_file/"
 GAZETTEER_ROOT = "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/"
-CENSUS_GAZ_PAGE = "https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html"
+CENSUS_GAZ_PAGE = (
+    "https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html"
+)
 USER_AGENT = "geocompare-fetch/1.0"
 CHUNK_SIZE = 1024 * 1024
 
@@ -232,7 +234,8 @@ def _is_rate_limited_text(text: str) -> bool:
     lowered = text.lower()
     return (
         "error 1015" in lowered
-        or "ray id" in lowered and "rate limited" in lowered
+        or "ray id" in lowered
+        and "rate limited" in lowered
         or "you are being rate limited" in lowered
         or "temporarily banned you" in lowered
     )
@@ -350,7 +353,9 @@ def is_sequence_based_acs_year(year: int) -> bool:
             return True
 
     candidates = [
-        urljoin(base, "sequence-based-SF/documentation/user_tools/ACS_5yr_Seq_Table_Number_Lookup.txt"),
+        urljoin(
+            base, "sequence-based-SF/documentation/user_tools/ACS_5yr_Seq_Table_Number_Lookup.txt"
+        ),
         urljoin(base, "data/5_year_seq_by_state/g" + str(year) + "5us.csv"),
     ]
     return any(url_exists(url) for url in candidates)
@@ -451,7 +456,9 @@ def parse_lookup_sequence_numbers(lookup_path: Path, required_table_ids: set[str
             raise DownloadError(f"Lookup file missing expected columns: {lookup_path}")
 
         table_idx = idx(["table_id", "tableid"])
-        seq_idx = idx(["sequence_number", "sequence_number_and_table_number", "sequence_number_and_table_id"])
+        seq_idx = idx(
+            ["sequence_number", "sequence_number_and_table_number", "sequence_number_and_table_id"]
+        )
 
         sequences = set()
         for row in reader:
@@ -652,9 +659,8 @@ def find_lookup_url(acs_year: str) -> str:
         for href in hrefs:
             filename = href.split("/")[-1]
             lower = filename.lower()
-            is_lookupish = (
-                ("lookup" in lower and "table" in lower)
-                or ("sequence" in lower and "table" in lower)
+            is_lookupish = ("lookup" in lower and "table" in lower) or (
+                "sequence" in lower and "table" in lower
             )
             if not is_lookupish:
                 continue
@@ -695,9 +701,8 @@ def extract_lookup_from_zip(zip_path: Path, lookup_dest: Path) -> None:
         target = None
         for member in members:
             name = member.split("/")[-1].lower()
-            is_lookupish = (
-                ("lookup" in name and "table" in name)
-                or ("sequence" in name and "table" in name)
+            is_lookupish = ("lookup" in name and "table" in name) or (
+                "sequence" in name and "table" in name
             )
             if (name.endswith(".txt") or name.endswith(".csv")) and is_lookupish:
                 target = member
@@ -1102,14 +1107,18 @@ def fetch_gazetteer_file(
 def main() -> int:
     install_signal_handlers()
     parser = argparse.ArgumentParser(description="Fetch latest ACS + gazetteer data files.")
-    parser.add_argument("--out-dir", default="../000-data", help="output directory (default: ../000-data)")
+    parser.add_argument(
+        "--out-dir", default="../000-data", help="output directory (default: ../000-data)"
+    )
     parser.add_argument("--acs-year", help="ACS year to fetch (default: latest discovered)")
     parser.add_argument("--gazetteer-year", help="gazetteer year (default: latest discovered)")
     parser.add_argument(
         "--states",
         help="comma-separated states (default: all expected by geocompare + us)",
     )
-    parser.add_argument("--overwrite", action="store_true", help="overwrite existing complete files")
+    parser.add_argument(
+        "--overwrite", action="store_true", help="overwrite existing complete files"
+    )
     mode_group = parser.add_mutually_exclusive_group()
     mode_group.add_argument(
         "--archive-existing",
@@ -1148,8 +1157,8 @@ def main() -> int:
         last_bootstrap_error = None
 
         # If auto-discovering, step back until we find a supported layout.
-        fallback_years = [acs_start_year] if args.acs_year else list(
-            range(acs_start_year, 2009, -1)
+        fallback_years = (
+            [acs_start_year] if args.acs_year else list(range(acs_start_year, 2009, -1))
         )
 
         if args.archive_existing:
@@ -1199,8 +1208,7 @@ def main() -> int:
                 except DownloadError as e:
                     bootstrap_errors.append(f"sequence: {e}")
                     raise DownloadError(
-                        f"No supported ACS layout found for {year}. "
-                        + " | ".join(bootstrap_errors)
+                        f"No supported ACS layout found for {year}. " + " | ".join(bootstrap_errors)
                     )
             except RateLimitedError:
                 raise
@@ -1274,7 +1282,11 @@ def main() -> int:
 
         bootstrap_count = 1
         total_planned = (
-            len(planned_geo) + len(planned_est) + len(planned_tables) + len(gaz_targets) + bootstrap_count
+            len(planned_geo)
+            + len(planned_est)
+            + len(planned_tables)
+            + len(gaz_targets)
+            + bootstrap_count
         )
         log(f"files planned: {total_planned}")
         completed = bootstrap_count
@@ -1405,7 +1417,7 @@ def main() -> int:
             raise DownloadError(f"Download completed with {failures} failures")
 
         verify_required_files(required_paths, dry_run=args.dry_run)
-        log("Done. Data directory is ready for `geocompare build <out-dir>`." )
+        log("Done. Data directory is ready for `geocompare build <out-dir>`.")
         return 0
 
     except RateLimitedError as e:

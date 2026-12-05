@@ -10,6 +10,7 @@ the codebase and be reviewed in normal commits.
 - [Commands](./commands.md)
 - [Argument Types](./argument-types.md)
 - [Remote Access](./remote-access.md)
+- [Web App](../web/README.md)
 
 ## Reference
 

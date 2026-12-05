@@ -2,8 +2,8 @@
 
 GeoCompare can expose a minimal read-only web API for personal remote access.
 
-This API is intended as a lightweight wrapper around the existing query engine,
-not as a full hosted application.
+This API wraps the existing query engine and serves the optional browser app
+in [web/](../web/README.md), while remaining independently runnable.
 
 ## Install
 
@@ -80,5 +80,5 @@ Similarity API notes:
 The API is appropriate for personal remote access and as a stepping stone
 toward a richer web interface.
 
-For a full map-first product with tract boundary rendering and client-side
-interactivity, a separate frontend project is usually the cleaner next step.
+See the [web setup](../web/README.md) for browser development and deployment.
+GeoResolve is an optional separate service for address and coordinate resolution.

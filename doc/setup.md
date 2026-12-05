@@ -10,7 +10,7 @@ If setup fails at any step, capture the command and full error text.
 
 ## Prerequisites
 
-- Python `3.9+`
+- Python `3.11+`
 - `unzip`
 - Enough free disk space for ACS and gazetteer inputs
 
@@ -19,7 +19,9 @@ If setup fails at any step, capture the command and full error text.
 ```bash
 git clone https://github.com/iandorsey00/geocompare.git
 cd geocompare
-python3 -m pip install -e .
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e .
 ```
 
 ## Prepare source data

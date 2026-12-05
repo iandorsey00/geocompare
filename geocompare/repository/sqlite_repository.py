@@ -39,14 +39,12 @@ class SQLiteRepository(DataRepository):
             progress_callback(message)
 
     def _initialize(self, conn):
-        conn.execute(
-            """
+        conn.execute("""
             CREATE TABLE IF NOT EXISTS schema_version (
                 id INTEGER PRIMARY KEY CHECK (id = 1),
                 version INTEGER NOT NULL
             )
-            """
-        )
+            """)
         row = conn.execute("SELECT version FROM schema_version WHERE id = 1").fetchone()
         if row is None:
             conn.execute(
@@ -63,15 +61,13 @@ class SQLiteRepository(DataRepository):
             if current < self.CURRENT_SCHEMA_VERSION:
                 self._migrate_schema(conn, current, self.CURRENT_SCHEMA_VERSION)
 
-        conn.execute(
-            """
+        conn.execute("""
             CREATE TABLE IF NOT EXISTS data_products (
                 id INTEGER PRIMARY KEY CHECK (id = 1),
                 payload BLOB NOT NULL,
                 updated_at TEXT NOT NULL
             )
-            """
-        )
+            """)
 
     def _migrate_schema(self, conn, from_version, to_version):
         # Migrations are intentionally explicit and step-based to keep
@@ -203,8 +199,7 @@ class SQLiteRepository(DataRepository):
         c_columns = [f"c_{key} REAL" for key in c_keys]
 
         conn.execute("DROP TABLE IF EXISTS demographic_profiles")
-        conn.execute(
-            f"""
+        conn.execute(f"""
             CREATE TABLE demographic_profiles (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 name TEXT NOT NULL,
@@ -219,8 +214,7 @@ class SQLiteRepository(DataRepository):
                 {"," if (rc_columns or c_columns) else ""}
                 {", ".join(rc_columns + c_columns)}
             )
-            """
-        )
+            """)
 
         conn.execute("CREATE INDEX idx_dp_name ON demographic_profiles(name)")
         conn.execute("CREATE INDEX idx_dp_geoid ON demographic_profiles(geoid)")
@@ -229,8 +223,7 @@ class SQLiteRepository(DataRepository):
         conn.execute("CREATE INDEX idx_dp_population ON demographic_profiles(population)")
         conn.execute("CREATE INDEX idx_dp_latlon ON demographic_profiles(latitude, longitude)")
         conn.execute("DROP TABLE IF EXISTS demographic_profiles_fts")
-        conn.execute(
-            """
+        conn.execute("""
             CREATE VIRTUAL TABLE demographic_profiles_fts USING fts5(
                 profile_id UNINDEXED,
                 name,
@@ -239,8 +232,7 @@ class SQLiteRepository(DataRepository):
                 counties_display,
                 tokenize='unicode61'
             )
-            """
-        )
+            """)
 
         column_names = (
             [
@@ -314,8 +306,7 @@ class SQLiteRepository(DataRepository):
             )
 
         conn.execute("DROP TABLE IF EXISTS geovectors")
-        conn.execute(
-            """
+        conn.execute("""
             CREATE TABLE geovectors (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 name TEXT NOT NULL,
@@ -325,8 +316,7 @@ class SQLiteRepository(DataRepository):
                 population REAL,
                 payload BLOB NOT NULL
             )
-            """
-        )
+            """)
         conn.execute("CREATE INDEX idx_gv_name ON geovectors(name)")
         conn.execute("CREATE INDEX idx_gv_sumlevel ON geovectors(sumlevel)")
         conn.execute("CREATE INDEX idx_gv_state ON geovectors(state)")
@@ -460,13 +450,11 @@ class SQLiteRepository(DataRepository):
                 ).fetchone()
             else:
                 row = None
-                for candidate in conn.execute(
-                    """
+                for candidate in conn.execute("""
                     SELECT payload
                     FROM demographic_profiles
                     ORDER BY population DESC
-                    """
-                ):
+                    """):
                     payload = candidate[0]
                     if isinstance(payload, (bytes, bytearray)) and payload.startswith(
                         _COMPRESSED_PAYLOAD_PREFIX
@@ -500,14 +488,12 @@ class SQLiteRepository(DataRepository):
     def get_any_demographic_profile(self):
         conn = self._connect()
         try:
-            row = conn.execute(
-                """
+            row = conn.execute("""
                 SELECT payload
                 FROM demographic_profiles
                 ORDER BY population DESC
                 LIMIT 1
-                """
-            ).fetchone()
+                """).fetchone()
         except sqlite3.Error as e:
             raise RuntimeError(f"unexpected sqlite error while loading sample profile: {e!r}")
         finally:

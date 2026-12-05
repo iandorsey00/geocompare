@@ -1,63 +1,82 @@
 # GeoCompare
 
-GeoCompare is a CLI for building and querying standardized local demographic
-data products from public datasets, without manual data-file editing.
+GeoCompare builds and queries standardized demographic and geographic data
+products from public datasets. Explore places using the CLI, a read-only HTTP
+API, or the browser app.
 
-![GeoCompare remoteness query ranking cities by distance from a demographic threshold](docs/portfolio/screenshots/01-remoteness-workflow.png)
+![GeoCompare web profile showing a city boundary map](web/docs/portfolio/screenshots/01-profile-overview.png)
 
-A remoteness query combines demographic thresholds with geographic distance.
-[Reproduce this capture](docs/portfolio/README.md).
+## Project structure
 
-Documentation: [doc/index.md](doc/index.md).
-Architecture details: [doc/architecture.md](doc/architecture.md).
-Versioning policy: [doc/versioning.md](doc/versioning.md).
+| Path | Responsibility |
+| --- | --- |
+| `geocompare/` | Python data engine, CLI, optional GUI and API |
+| `web/` | React and TypeScript browser app |
+| `scripts/` | Public-data acquisition and build tools |
+| `tests/` | Python tests |
+| `doc/` | Reference documentation |
+| `deploy/`, `web/deploy/` | API and web deployment templates |
 
-## Install
+The Python package does not require Node.js. GeoResolve is an optional external
+service for address and coordinate resolution.
+
+## Install and query locally
+
+Requires Python 3.11 or later.
 
 ```bash
-python3 -m pip install -e .
-```
-
-## CLI Quick Start
-
-```bash
-python3 scripts/fetch_latest_acs.py --out-dir /path/to/data
-python3 -m geocompare.interfaces.cli build /path/to/data
-geocompare query search "san francisco"
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e .
+python scripts/fetch_latest_acs.py --out-dir /path/to/data
+geocompare build /path/to/data
+geocompare query search "San Francisco"
 geocompare query profile "San Francisco city, California"
 ```
 
-For setup, commands, overlays, and deeper reference material, use the docs in
-[`doc/`](doc/index.md).
+![CLI remoteness query](docs/portfolio/screenshots/01-remoteness-workflow.png)
 
-## Optional API
+See the [setup guide](doc/setup.md) for data requirements.
 
-GeoCompare also includes a minimal read-only API layer for personal remote
-access and lightweight deployments.
+## Web development
+
+Install Node.js 22.12 or later (Node 24 recommended). In the activated Python
+environment, start the API:
 
 ```bash
-python3 -m pip install -e ".[web]"
+python -m pip install -e ".[web]"
 geocompare-api
 ```
 
-See [`doc/remote-access.md`](doc/remote-access.md) for details.
-
-## Diagnostics
-
-Set verbosity when needed:
+In another terminal from the repository root:
 
 ```bash
-geocompare --log-level INFO build /path/to/data
+npm --prefix web ci
+npm --prefix web run dev
 ```
 
-## Quality Checks
+Vite forwards API requests to the local backend by default. See
+[web/README.md](web/README.md) for configuration, optional GeoResolve, and
+deployment. A populated SQLite data product is required for real queries.
 
-Run the usual local checks when touching the codebase:
+## Quality checks
 
 ```bash
-python3 -m pip install -e ".[dev]"
-ruff check tests geocompare
-black --check tests geocompare
-mypy geocompare/identity geocompare/repository/sqlite_repository.py geocompare/interfaces/cli.py
-pytest -q
+python -m pip install -e ".[dev,web,portfolio]"
+npm --prefix web ci
+make check
 ```
+
+Python and frontend checks also run independently in CI.
+
+## Documentation
+
+- [Documentation index](doc/index.md)
+- [Architecture](doc/architecture.md)
+- [CLI commands](doc/commands.md)
+- [API and remote access](doc/remote-access.md)
+- [Web development and deployment](web/README.md)
+- [Portfolio captures](docs/portfolio/README.md) and [web captures](web/docs/portfolio/README.md)
+
+Keep data artifacts, private infrastructure configuration, and filled environment
+files outside version control.

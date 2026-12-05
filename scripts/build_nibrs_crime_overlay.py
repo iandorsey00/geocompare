@@ -18,7 +18,6 @@ from openpyxl import load_workbook
 from geocompare.engine import Engine
 from geocompare.tools.state_lookup import StateLookup
 
-
 PLACE_TYPE_SUFFIXES = (
     " city",
     " town",
@@ -110,12 +109,7 @@ def _clean_text(value: object) -> str:
 
 
 def _norm_name(value: str) -> str:
-    value = (
-        unicodedata.normalize("NFKD", value)
-        .encode("ascii", "ignore")
-        .decode("ascii")
-        .lower()
-    )
+    value = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode("ascii").lower()
     value = re.sub(r"\([^)]*\)", " ", value)
     value = value.replace("&", " and ")
     value = re.sub(r"[^a-z0-9]+", " ", value).strip()
@@ -209,7 +203,9 @@ def _place_name_candidates(name: str) -> Iterable[str]:
     return [x for x in out if x]
 
 
-def _build_geo_indexes() -> Tuple[Dict[str, str], Dict[Tuple[str, str], str], Dict[Tuple[str, str], str]]:
+def _build_geo_indexes() -> (
+    Tuple[Dict[str, str], Dict[Tuple[str, str], str], Dict[Tuple[str, str], str]]
+):
     engine = Engine()
     dps = engine.get_data_products()["demographicprofiles"]
     st = StateLookup()
@@ -304,12 +300,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Build base crime overlay from NIBRS workbook.")
     parser.add_argument(
         "--nibrs-xlsx",
-        default="/Users/iandorsey/Downloads/NIBRS_United_States_Offense_Type_by_Agency_2024.xlsx",
+        required=True,
         help="path to NIBRS offense-by-agency workbook",
     )
     parser.add_argument(
         "--out-dir",
-        default="/Users/iandorsey/dev/000-data",
+        required=True,
         help="geocompare data directory",
     )
     args = parser.parse_args()
@@ -333,7 +329,9 @@ def main() -> int:
     }
 
     st = StateLookup()
-    state_name_to_abbrev_ci = {name.lower(): abbr.lower() for name, abbr in st.name_to_abbrev.items()}
+    state_name_to_abbrev_ci = {
+        name.lower(): abbr.lower() for name, abbr in st.name_to_abbrev.items()
+    }
 
     for rec in _parse_workbook(xlsx_path):
         coverage["input_rows"] += 1
@@ -341,7 +339,6 @@ def main() -> int:
         state_norm = _norm_name(state_name)
         state_geoid = state_index.get(state_norm)
         state_abbr = state_name_to_abbrev_ci.get(state_name.lower(), "")
-        name_norm = _norm_name(rec["agency_name"])
         agency_type_norm = rec["agency_type"].strip().lower()
 
         if state_geoid:

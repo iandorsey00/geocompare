@@ -1,0 +1,68 @@
+# GeoCompare Web
+
+The React/TypeScript browser interface for [GeoCompare](../README.md).
+It uses the read-only GeoCompare API in the same repository and optionally the
+independent GeoResolve API.
+
+## Capabilities
+
+- Search by geography name and view demographic profiles and boundaries.
+- Compare profiles, rank geographies, and run nearest and remoteness queries.
+- Explore demographic and built-form similarity.
+- Resolve addresses, coordinates, map URLs, or current location with GeoResolve.
+- Open maps and Street View, and inspect data sources.
+
+## Development
+
+Requires Node.js 22.12+ (Node 24 recommended). From this directory:
+
+```bash
+npm ci
+npm run dev
+npm test
+npm run build
+```
+
+Start the Python API separately from the repository root; see
+[API setup](../doc/remote-access.md). For real results it needs a populated
+SQLite data product.
+
+Vite proxies the browser's same-origin routes:
+
+| Route | Default development target |
+| --- | --- |
+| `/api` | `http://127.0.0.1:8000` |
+| `/georesolve-api` | `http://127.0.0.1:8080` (optional external service) |
+
+For direct API targets, Vite removes the public route prefix. For an existing
+reverse-proxy deployment, set `GEOCOMPARE_PROXY_TARGET` to preserve both prefixes.
+Copy [.env.example](.env.example) to `.env.local` to override defaults.
+Keep proxy credentials on the development server only; never use a `VITE_`
+variable for credentials, since those are included in the client bundle.
+
+Set `GEOCOMPARE_PUBLIC_URL` at build time for canonical and social-preview links,
+and optionally `GEORESOLVE_VERSION` for service version display. The GeoCompare
+API and web package versions come directly from their source declarations.
+
+## Structure
+
+- `src/components/`: forms, profiles, results and map panels
+- `src/lib/`: API client, types, geography options and formatting
+- `src/styles/`: shared application CSS
+- `scripts/`: reproducible portfolio captures
+- `deploy/`: static and full-stack deployment templates
+
+## Deployment
+
+The production build is static. Deploy `dist/` with a reverse proxy forwarding
+`/api/*` and `/georesolve-api/*` to their respective services.
+
+See [first deployment](deploy/first-deploy.md), [daily commands](deploy/daily-ops.md),
+and the [Caddy example](deploy/Caddyfile.geocompare-web). Deployment is a separate
+operation from building and testing. Keep real hosts, credentials, paths, and
+data artifacts in local or private configuration.
+
+## Portfolio captures
+
+The [capture guide](docs/portfolio/README.md) explains how to reproduce the
+privacy-safe illustrative screenshot with `npm run portfolio:capture`.

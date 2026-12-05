@@ -7,10 +7,10 @@ name = "geocompare"
 dynamic = ["version"]
 description = "GeoCompare: compare demographic and geographic profiles for places"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [
-  { name = "Ian Dorsey", email = "ian.dorsey@gmail.com" }
+  { name = "GeoCompare contributors" }
 ]
 dependencies = [
   "pandas",
@@ -25,6 +25,7 @@ portfolio = [
 ]
 dev = [
   "pytest>=8.0.0",
+  "httpx>=0.27,<1.0",
   "ruff>=0.6.0",
   "black==26.3.1",
   "mypy>=1.10.0",
@@ -40,7 +41,7 @@ geocompare-gui = "geocompare.interfaces.gui:main"
 geocompare-api = "geocompare.interfaces.api:main"
 
 [tool.setuptools.packages.find]
-exclude = ["docs*", "old-2016-files*", "bin*"]
+include = ["geocompare*"]
 
 [tool.setuptools.dynamic]
 version = { attr = "geocompare.__version__" }
@@ -51,11 +52,13 @@ python_files = ["test_*.py"]
 
 [tool.black]
 line-length = 100
-target-version = ["py39"]
+target-version = ["py311"]
+# Large generated geography dictionaries are data, not hand-edited code.
+extend-exclude = "/geocompare/tools/data/"
 
 [tool.ruff]
 line-length = 100
-target-version = "py39"
+target-version = "py311"
 exclude = ["bin", "doc"]
 
 [tool.ruff.lint]
@@ -66,7 +69,7 @@ ignore = ["E501"]
 "scripts/benchmark_queries.py" = ["E402"]
 
 [tool.mypy]
-python_version = "3.9"
+python_version = "3.11"
 warn_return_any = true
 warn_unused_configs = true
 ignore_missing_imports = true

@@ -14,8 +14,8 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
-lib64/
+/lib/
+/lib64/
 parts/
 sdist/
 var/
@@ -152,3 +152,15 @@ scripts/*
 # Local overlay inputs (crime/project data)
 /overlays/*
 !/overlays/.gitkeep
+
+# Local configuration and generated/private data
+.env.*
+!.env.example
+.DS_Store
+node_modules/
+*.tsbuildinfo
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+/data/
