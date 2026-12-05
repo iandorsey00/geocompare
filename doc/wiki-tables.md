@@ -24,6 +24,8 @@ generation or automated Wikipedia editing.
    legacy estimates remain blank. Do not substitute median household income.
    If necessary, obtain the missing estimate from matching ACS table B19113.
    Preserve missing/suppressed values and verify margins of error and dollar year.
+   A trailing plus or minus denotes an open-ended median interval rather than
+   a precise estimate (see the Census [2024 Subject Definitions, Appendix A](https://www2.census.gov/programs-surveys/acs/tech_docs/subject_definitions/2024_ACSSubjectDefinitions.pdf)).
 5. Spot-check values and coverage against [Census ACS five-year data](https://www.census.gov/data/developers/data-sets/acs-5year.html).
    Cite the original Census tables and dataset vintage, not GeoExplore as a
    primary source. Update obsolete references and avoid unsupported narrative

@@ -78,7 +78,9 @@ def research_table(repository, universe, state, metrics, sort="name", direction=
             "name": raw["name"],
             "geoid": raw["geoid"],
             "state": raw["state"].upper(),
-            "values": {key: research_value(key, raw) for key in metric_keys},
+            "values": {
+                key: research_value(key, raw, dataset["acs_end_year"]) for key in metric_keys
+            },
         }
         for raw in raw_rows
     ]
@@ -93,7 +95,10 @@ def research_table(repository, universe, state, metrics, sort="name", direction=
 
         def sort_value(row):
             value = row["values"][sort]
-            return float(value.rstrip("+")) if isinstance(value, str) else value
+            if isinstance(value, str):
+                boundary = float(value[:-1])
+                return boundary + (1 if value.endswith("+") else -1)
+            return value
 
         populated.sort(key=sort_value, reverse=direction == "desc")
         rows = populated + missing

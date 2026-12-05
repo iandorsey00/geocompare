@@ -13,6 +13,12 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from geocompare.database.gazetteer import (
+    GAZETTEER_COLUMNS,
+    index_acs_geoids,
+    normalize_gazetteer_rows,
+)
+from geocompare.database.reference_places import EARTH_RADIUS_MILES, ReferencePlaceIndex
 from geocompare.models.demographic_profile import DemographicProfile
 from geocompare.models.geovector import GeoVector
 from geocompare.tools.geography_names import humanized_tract_name, humanized_zcta_name
@@ -104,7 +110,7 @@ class Database:
     # Helper methods for __init__
 
     def _haversine_miles(self, lat1, lon1, lat2, lon2):
-        r_miles = 3958.7613
+        r_miles = EARTH_RADIUS_MILES
         phi1 = radians(lat1)
         phi2 = radians(lat2)
         dphi = radians(lat2 - lat1)
@@ -184,44 +190,10 @@ class Database:
             gv.name = tract_aliases.get(gv.geoid, gv.name)
 
     def _humanize_zcta_names(self):
-        place_profiles = []
-        for dp in self.demographicprofiles:
-            if dp.sumlevel != "160":
-                continue
-            latitude = dp.rc.get("latitude")
-            longitude = dp.rc.get("longitude")
-            if latitude is None or longitude is None:
-                continue
-            place_profiles.append(dp)
-
-        def choose_reference_place(latitude, longitude):
-            nearest_place = None
-            nearest_distance = None
-            scored_nearby_places = []
-
-            for place in place_profiles:
-                distance = self._haversine_miles(
-                    latitude,
-                    longitude,
-                    place.rc.get("latitude"),
-                    place.rc.get("longitude"),
-                )
-                if nearest_distance is None or distance < nearest_distance:
-                    nearest_place = place
-                    nearest_distance = distance
-
-                if distance <= 12.0:
-                    population = max(1.0, float(place.rc.get("population") or 0.0))
-                    # Prefer nearby large cities in urban counties, but keep the
-                    # radius bounded so distant principal cities do not dominate.
-                    score = pow(population, 0.85) / max(distance, 0.75)
-                    scored_nearby_places.append((score, population, -distance, place))
-
-            if scored_nearby_places:
-                scored_nearby_places.sort(reverse=True)
-                return scored_nearby_places[0][3]
-
-            return nearest_place
+        reference_places = ReferencePlaceIndex(
+            (dp for dp in self.demographicprofiles if dp.sumlevel == "160"),
+            self._haversine_miles,
+        )
 
         zcta_profiles = [dp for dp in self.demographicprofiles if dp.sumlevel == "860"]
         total_zctas = len(zcta_profiles)
@@ -235,7 +207,7 @@ class Database:
             if latitude is None or longitude is None:
                 continue
 
-            reference_place = choose_reference_place(latitude, longitude)
+            reference_place = reference_places.choose(latitude, longitude)
             neighborhood_lookup = getattr(self, "neighborhood_lookup", NeighborhoodLookup([]))
             neighborhood = neighborhood_lookup.match(
                 latitude,
@@ -287,63 +259,12 @@ class Database:
         return columns
 
     def get_gh_columns(self, gh_year, path):
-        """Obtain columns for the geoheaders table."""
-        place_path = path / f"{gh_year}_Gaz_place_national.txt"
-        with open(place_path, "rt", newline="") as f:
-            header_line = f.readline()
-        delimiter = "|" if "|" in header_line else "\t"
-        return list(pd.read_csv(place_path, sep=delimiter, nrows=1, dtype="str").columns)
+        """Return the stable normalized Gazetteer schema, independent of source vintage."""
+        return list(GAZETTEER_COLUMNS)
 
     def normalize_tract_gazetteer_rows(self, rows):
-        """Normalize tract gazetteer rows to the place-gazetteer shape."""
-        normalized_rows = []
-        for row in rows:
-            if not row:
-                continue
-
-            if row[0] == "USPS":
-                normalized_rows.append(
-                    [
-                        "USPS",
-                        "GEOID",
-                        "GEOIDFQ",
-                        "ANSICODE",
-                        "NAME",
-                        "LSAD",
-                        "FUNCSTAT",
-                        "ALAND",
-                        "AWATER",
-                        "ALAND_SQMI",
-                        "AWATER_SQMI",
-                        "INTPTLAT",
-                        "INTPTLONG",
-                    ]
-                )
-                continue
-
-            padded = list(row) + [""] * max(0, 9 - len(row))
-            usps = padded[0]
-            geoid = padded[1]
-            geoidfq = padded[2] or (f"1400000US{geoid}" if geoid and "US" not in geoid else geoid)
-            normalized_rows.append(
-                [
-                    usps,
-                    geoidfq,
-                    geoidfq,
-                    "",
-                    "",
-                    "",
-                    "",
-                    padded[3],
-                    padded[4],
-                    padded[5],
-                    padded[6],
-                    padded[7],
-                    padded[8],
-                ]
-            )
-
-        return normalized_rows
+        """Normalize tract rows, retaining the historical header-inclusive helper."""
+        return [list(GAZETTEER_COLUMNS), *normalize_gazetteer_rows(rows, "140")]
 
     def get_state_gazetteer_path(self, gh_year, path):
         """Resolve the state gazetteer file path with backward compatibility."""
@@ -1475,143 +1396,31 @@ class Database:
         column_defs = list(map(lambda x: x + " TEXT", columns))
         column_defs.insert(0, "id INTEGER PRIMARY KEY")
 
-        # Get rows for places (160) from CSV
-        this_path = self.data_dir / f"{self.gh_year}_Gaz_place_national.txt"
-        rows = self._read_gaz_rows(this_path)
-        self._progress(f"Loaded place gazetteer rows: {max(0, len(rows) - 1):,}")
+        # Gazetteer files vary in both column order and whether GEOIDFQ exists.
+        # Resolve each record against the actual ACS keys, not a presumed prefix.
+        acs_geoids = index_acs_geoids(self.c.execute("SELECT SUMLEVEL, GEOID FROM geographies"))
 
-        # Get rows for counties (050) from CSV
-        this_path = self.data_dir / f"{self.gh_year}_Gaz_counties_national.txt"
-        c_rows = self._read_gaz_rows(this_path)
-        self._progress(f"Loaded county gazetteer rows: {max(0, len(c_rows) - 1):,}")
+        def load_gazetteer(sumlevel, label, filename=None):
+            path = (
+                self.data_dir / f"{self.gh_year}_Gaz_{filename or label}_national.txt"
+                if sumlevel != "040"
+                else self.get_state_gazetteer_path(self.gh_year, self.data_dir)
+            )
+            records = normalize_gazetteer_rows(self._read_gaz_rows(path), sumlevel, acs_geoids)
+            self._progress(f"Loaded {label} gazetteer rows: {len(records):,}")
+            return records
 
-        # Get rows for tracts (140) from CSV
-        this_path = self.data_dir / f"{self.gh_year}_Gaz_tracts_national.txt"
-        t_rows = self.normalize_tract_gazetteer_rows(self._read_gaz_rows(this_path))
-        self._progress(f"Loaded tract gazetteer rows: {max(0, len(t_rows) - 1):,}")
-
-        # County geoheaders lack two columns that places have, so insert
-        # them as empty strings.
-        for c_row in c_rows:
-            if len(c_row) >= 11:
-                # USPS,GEOID,GEOIDFQ,ANSICODE,NAME,ALAND,... -> add LSAD,FUNCSTAT
-                c_row.insert(5, "")
-                c_row.insert(6, "")
-
-        # Get rows for states (040) from CSV
-        this_path = self.get_state_gazetteer_path(self.gh_year, self.data_dir)
-        s_rows = self._read_gaz_rows(this_path)
-        self._progress(f"Loaded state gazetteer rows: {max(0, len(s_rows) - 1):,}")
-
-        # Get rows for Metro/micro areas (310) from CSV
-        this_path = self.data_dir / f"{self.gh_year}_Gaz_cbsa_national.txt"
-        cbsa_rows = self._read_gaz_rows(this_path)
-        self._progress(f"Loaded CBSA gazetteer rows: {max(0, len(cbsa_rows) - 1):,}")
-
-        # Get rows for urban areas (400) from CSV
-        this_path = self.data_dir / f"{self.gh_year}_Gaz_ua_national.txt"
-        ua_rows = self._read_gaz_rows(this_path)
-        self._progress(f"Loaded urban area gazetteer rows: {max(0, len(ua_rows) - 1):,}")
-
-        # Normalize state rows to match place schema:
-        # USPS,GEOID,GEOIDFQ,NAME,ALAND,... -> insert ANSICODE, LSAD, FUNCSTAT
-        for s_row in s_rows:
-            if len(s_row) >= 10:
-                s_row.insert(3, "")
-                s_row.insert(5, "")
-                s_row.insert(6, "")
-
-        # Normalize urban area rows to match place schema:
-        # GEOID,GEOIDFQ,NAME,ALAND,... -> add USPS, ANSICODE, LSAD, FUNCSTAT
-        for ua_row in ua_rows:
-            if len(ua_row) >= 9:
-                normalized = [
-                    "US",
-                    ua_row[0],
-                    ua_row[1],
-                    "",
-                    ua_row[2],
-                    "",
-                    "",
-                    ua_row[3],
-                    ua_row[4],
-                    ua_row[5],
-                    ua_row[6],
-                    ua_row[7],
-                    ua_row[8],
-                ]
-                ua_row[:] = normalized
-
-        # Get rows for ZCTAs (860) from CSV
-        this_path = self.data_dir / f"{self.gh_year}_Gaz_zcta_national.txt"
-        z_rows = self._read_gaz_rows(this_path)
-        self._progress(f"Loaded ZCTA gazetteer rows: {max(0, len(z_rows) - 1):,}")
-
-        # Normalize ZCTA rows to match place schema:
-        # GEOID,GEOIDFQ,ALAND,... -> add USPS, ANSICODE, NAME, LSAD, FUNCSTAT
-        for z_row in z_rows:
-            if len(z_row) >= 8:
-                geoid = z_row[0]
-                normalized = [
-                    "US",
-                    geoid,
-                    z_row[1],
-                    "",
-                    f"ZCTA5 {geoid}" if geoid != "GEOID" else "NAME",
-                    "",
-                    "",
-                    z_row[2],
-                    z_row[3],
-                    z_row[4],
-                    z_row[5],
-                    z_row[6],
-                    z_row[7],
-                ]
-                z_row[:] = normalized
-
-        # Normalize metro/micro rows to match place schema:
-        # CSAFP,GEOID,GEOIDFQ,NAME,CBSA_TYPE,ALAND,... -> keep only shared shape.
-        for cbsa_row in cbsa_rows:
-            if len(cbsa_row) >= 11:
-                normalized = [
-                    "US",
-                    cbsa_row[1],
-                    cbsa_row[2],
-                    "",
-                    cbsa_row[3],
-                    "",
-                    "",
-                    cbsa_row[5],
-                    cbsa_row[6],
-                    cbsa_row[7],
-                    cbsa_row[8],
-                    cbsa_row[9],
-                    cbsa_row[10],
-                ]
-                cbsa_row[:] = normalized
-
-        def complete_geoids(sumlev_code, rows):
-            for row in rows:
-                if len(row) > 2 and "US" in row[2]:
-                    row[1] = row[2]
-                else:
-                    row[1] = sumlev_code + "00US" + row[1]
-
-        # Complete GEOIDs
-
-        complete_geoids("160", rows)
-        complete_geoids("040", s_rows)
-        complete_geoids("050", c_rows)
-        complete_geoids("140", t_rows)
-        complete_geoids("310", cbsa_rows)
-        complete_geoids("400", ua_rows)
-        complete_geoids("860", z_rows)
+        rows = load_gazetteer("160", "place")
+        c_rows = load_gazetteer("050", "counties")
+        t_rows = load_gazetteer("140", "tracts")
+        s_rows = load_gazetteer("040", "state")
+        cbsa_rows = load_gazetteer("310", "cbsa")
+        ua_rows = load_gazetteer("400", "ua")
+        z_rows = load_gazetteer("860", "zcta")
 
         # Add a national geoheader row (010) so the ACS national geography row
         # can join through to geocompare_data.
-        state_rows_for_agg = [
-            row for row in s_rows if len(row) >= 13 and row[4] not in {"NAME", "United States"}
-        ]
+        state_rows_for_agg = [row for row in s_rows if row[0] != "PR" and row[4] != "United States"]
         if state_rows_for_agg:
             total_aland = 0.0
             total_awater = 0.0

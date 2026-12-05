@@ -122,7 +122,7 @@ export function ResearchPanel({ config, catalog }: ResearchPanelProps) {
           </label>
           <button type="submit" className="primary-button" disabled={!canRun}>{running ? "Building table…" : "Build complete table"}</button>
         </form>
-        <p className="analysis-note">Includes every record in the selected dataset scope, up to {catalog?.max_rows.toLocaleString() ?? "10,000"} rows. Larger requests are rejected rather than silently truncated. Estimates and missing values must be checked against the original Census tables.</p>
+        <p className="analysis-note">Includes every record in the selected dataset scope, up to {catalog?.max_rows.toLocaleString() ?? "10,000"} rows. Larger requests are rejected rather than silently truncated. Estimates and missing values must be checked against the original Census tables. A plus or minus suffix indicates an open-ended median interval, not an exact estimate.</p>
         {error && <p role="alert" className="research-error">{error}</p>}
       </SectionCard>
       {table && (

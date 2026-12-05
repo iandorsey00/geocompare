@@ -2,6 +2,10 @@
 
 ## Unreleased — GeoExplore
 
+- Corrected Gazetteer ingestion for header layouts both with and without GEOIDFQ, using actual ACS geography identifiers for joins, including modern metro, urban area, and ZIP geography prefixes.
+- Preserved the published 2024 ACS open-ended median intervals for income, housing value, and contract rent in public research tables.
+- Indexed place latitude during ZIP-area label generation, avoiding exhaustive nationwide distance scans while retaining the existing exact-distance and nearby-population scoring.
+
 - Rebranded the browser app as GeoExplore, retaining the GeoCompare package, CLI and API.
 - Added a unified map-centered exploration workspace, location handoff, and persistent comparison context.
 - Added geographic reference-point maps for search, ranking, remoteness, nearest and similarity results, with a public Census outline fallback when basemap tiles are unavailable.

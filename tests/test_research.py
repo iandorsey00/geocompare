@@ -134,3 +134,18 @@ def test_research_api(repository, monkeypatch):
         ).status_code
         == 400
     )
+
+
+@pytest.mark.parametrize(
+    "field,code,expected",
+    [
+        ("median_household_income", 2499, "2500-"),
+        ("median_family_income", 250001, "250000+"),
+        ("median_value", 9999, "10000-"),
+        ("median_value", 2000001, "2000000+"),
+        ("median_rent", 99, "100-"),
+        ("median_rent", 3501, "3500+"),
+    ],
+)
+def test_2024_open_ended_median_estimates(field, code, expected):
+    assert research_value(field, {field: code}, 2024) == expected

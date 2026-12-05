@@ -89,7 +89,17 @@ def public_dataset_metadata(
     }
 
 
-def research_value(key: str, raw: dict) -> int | float | str | None:
+# Census 2024 Subject Definitions, Appendix A: open-ended median intervals.
+# The FTP files encode these as one below/above the published boundary.
+_MEDIAN_BOUNDS_2024 = {
+    "median_household_income": {2499: "2500-", 250001: "250000+"},
+    "median_family_income": {2499: "2500-", 250001: "250000+"},
+    "median_value": {9999: "10000-", 2000001: "2000000+"},
+    "median_rent": {99: "100-", 3501: "3500+"},
+}
+
+
+def research_value(key: str, raw: dict, acs_end_year=None) -> int | float | str | None:
     if key == "population_density":
         population = public_number(raw.get("population"))
         land_area = public_number(raw.get("land_area"))
@@ -97,6 +107,10 @@ def research_value(key: str, raw: dict) -> int | float | str | None:
             return None
         return round(population / land_area, 1)
     value = public_number(raw.get(key))
+    if acs_end_year == 2024 and isinstance(value, int):
+        boundary = _MEDIAN_BOUNDS_2024.get(key, {}).get(value)
+        if boundary is not None:
+            return boundary
     # Retain the source's existing top-code convention instead of exporting a
     # boundary code as if it were a precise income estimate.
     if key in {"median_household_income", "median_family_income"} and value == 250001:
