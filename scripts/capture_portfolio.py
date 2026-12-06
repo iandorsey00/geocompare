@@ -100,7 +100,7 @@ def render_image(output_lines, social=False):
         draw.text((x * scale, y * scale), line, font=font, fill=color, anchor="lt")
 
     if social:
-        text("GeoCompare", 40, 28, 38, "#18201d")
+        text("GeoExplore", 40, 28, 38, "#18201d")
         text("Explore places through demographics and distance.", 40, 86, 20, "#53605b")
         draw.rounded_rectangle((64, 280, 2816, 1376), radius=24, fill="#151918")
         x, command_y, output_y, size, spacing = 64, 178, 266, 18, 29
@@ -110,7 +110,7 @@ def render_image(output_lines, social=False):
     # Display the same fixed argument list used by the subprocess, without a host or path.
     split_at = COMMAND_ARGS.index("--where")
     command_lines = [
-        "$ geocompare " + shlex.join(COMMAND_ARGS[:split_at]) + " \\",
+        "$ geoexplore " + shlex.join(COMMAND_ARGS[:split_at]) + " \\",
         "    " + shlex.join(COMMAND_ARGS[split_at:]),
     ]
     for index, line in enumerate(command_lines):

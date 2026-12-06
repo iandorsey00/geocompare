@@ -36,9 +36,9 @@ web = [
 ]
 
 [project.scripts]
-geocompare = "geocompare.interfaces.cli:main"
-geocompare-gui = "geocompare.interfaces.gui:main"
-geocompare-api = "geocompare.interfaces.api:main"
+geoexplore = "geocompare.interfaces.cli:main"
+geoexplore-gui = "geocompare.interfaces.gui:main"
+geoexplore-api = "geocompare.interfaces.api:main"
 
 [tool.setuptools.packages.find]
 include = ["geocompare*"]

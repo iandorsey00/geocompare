@@ -1,6 +1,6 @@
-# GeoCompare Portfolio Capture
+# GeoExplore Portfolio Capture
 
-GeoCompare uses one primary terminal scene to show its signature analytical
+GeoExplore uses one primary terminal scene to show its signature analytical
 workflow without turning the documentation into a screenshot gallery.
 
 ## Images
@@ -25,7 +25,7 @@ names or modified base metrics.
 
 ## Capture
 
-From the repository root, activate an environment containing GeoCompare and
+From the repository root, activate an environment containing GeoExplore and
 run:
 
 ```bash
@@ -43,7 +43,8 @@ The CLI uses the C locale and UTC. Rendering is fixed to a dark terminal theme.
 The default font is Menlo on macOS, DejaVu Sans Mono on Linux, or Consolas on
 Windows. Set `PORTFOLIO_FONT` to an installed monospace TTF/TTC to override it.
 Use the same font and Pillow version for pixel-identical rendering. The checked-in
-images were captured with Menlo and Pillow 12.3.0. Font files are not redistributed.
+images were captured with DejaVu Sans Mono and Pillow 13.0.0 using the public
+2020–2024 ACS and 2024 Gazetteer data product. Font files are not redistributed.
 
 Capture assumptions:
 
@@ -56,7 +57,7 @@ Capture assumptions:
 ## Representative Query
 
 ```bash
-geocompare query remoteness per_capita_income 40000 --universe places \
+geoexplore query remoteness per_capita_income 40000 --universe places \
   --where "population>=50000" --county-population-min 500000 -n 8
 ```
 

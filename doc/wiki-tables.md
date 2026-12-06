@@ -34,7 +34,7 @@ generation or automated Wikipedia editing.
 The existing CLI all-row export is also available for large or legacy scopes:
 
 ```bash
-geocompare export rows "population population_density per_capita_income median_household_income" --universe places --in-state ca > california-places.csv
+geoexplore export rows "population population_density per_capita_income median_household_income" --universe places --in-state ca > california-places.csv
 ```
 
 Unlike Research, normal profile-based CLI and ranking exports can include

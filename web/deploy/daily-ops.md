@@ -56,7 +56,7 @@ From your `geocompare` checkout:
 
 ```bash
 source .venv/bin/activate
-geocompare build SOURCE_DATA_PATH
+geoexplore build SOURCE_DATA_PATH
 ```
 
 ## Upload rebuilt SQLite only

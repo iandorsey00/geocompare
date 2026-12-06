@@ -3,7 +3,7 @@
 After completing [Setup](./setup.md), start the GUI:
 
 ```bash
-geocompare-gui
+geoexplore-gui
 ```
 
 ## Main interface

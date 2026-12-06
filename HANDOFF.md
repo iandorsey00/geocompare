@@ -3,8 +3,9 @@
 GeoExplore is a single product with the GeoCompare Python engine, CLI, API, and
 React/TypeScript browser app in `web/`. GeoResolve remains an external service.
 The [geoexplore](https://github.com/iandorsey00/geoexplore) repository is the
-canonical source; the Python package and CLI retain the `geocompare` name
-for compatibility.
+canonical source. The installed commands are `geoexplore`, `geoexplore-gui`,
+and `geoexplore-api` from version 0.18.0. Internal Python imports and
+configuration keys retain the `geocompare` naming.
 
 ## Baseline
 
@@ -25,8 +26,9 @@ Phase 2 introduces the GeoExplore workspace while preserving the analytical engi
   and distance explanations are implemented.
 - The Research workspace exposes complete scoped public-source tables and ACS
   provenance, with deterministic CSV and draft wiki downloads. Existing SQLite
-  products and CLI queries remain compatible. A new database build from public
-  Census sources is required to enable Research with a verified vintage.
+  products and CLI query syntax remain compatible (use the new command name).
+  A new database build from public Census sources is required to enable Research
+  with a verified vintage.
 - Nationwide matching-year 2020–2024 ACS and 2024 Gazetteer validation is complete. See [research validation](doc/research-validation.md) for the repeatable audit command, coverage, performance, and missing-source limitations. Keep generated data out of Git.
 - Phase 2 release readiness checks cover the validated nationwide dataset, dependency audits, package and browser checks, and automatic source discovery. Deployment is separate.
 

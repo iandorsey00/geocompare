@@ -15,28 +15,28 @@ This walkthrough covers a practical workflow:
 ## 1. Rank places by median rooms
 
 ```bash
-geocompare query top median_rooms --universe states
+geoexplore query top median_rooms --universe states
 ```
 
 ## 2. Narrow to one state or universe
 
 ```bash
-geocompare query top median_rooms --universe counties --in-state ut
-geocompare query top median_rooms --universe counties
-geocompare query top median_rooms --universe counties --where "population>=1000000"
+geoexplore query top median_rooms --universe counties --in-state ut
+geoexplore query top median_rooms --universe counties
+geoexplore query top median_rooms --universe counties --where "population>=1000000"
 ```
 
 ## 3. Inspect one geography
 
 ```bash
-geocompare query profile "Fairfax County, Virginia"
+geoexplore query profile "Fairfax County, Virginia"
 ```
 
 ## 4. Find demographically similar geographies
 
 ```bash
-geocompare query similar "Fairfax County, Virginia"
-geocompare query similar-form "Fairfax County, Virginia"
+geoexplore query similar "Fairfax County, Virginia"
+geoexplore query similar-form "Fairfax County, Virginia"
 ```
 
 `query similar` uses `GeoVector` distance, not physical distance.
@@ -47,7 +47,7 @@ housing stock and neighborhood form rather than broad demographic composition.
 ## 5. Search when the label is uncertain
 
 ```bash
-geocompare query search "Oconomowoc"
+geoexplore query search "Oconomowoc"
 ```
 
 Then copy the exact display label into `query profile` or `query similar`.

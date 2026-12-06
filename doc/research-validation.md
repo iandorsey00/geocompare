@@ -10,8 +10,8 @@ For the 2020–2024 ACS five-year release and the matching 2024 Gazetteer:
 python scripts/fetch_latest_acs.py --out-dir /path/to/public-sources --acs-year 2024 --gazetteer-year 2024
 ```
 
-The normal GeoCompare build command is unchanged. To build into a separate
-SQLite file without modifying the default data product, use the same build
+The normal `geoexplore build` command builds into the default SQLite file. To
+build into a separate SQLite file without modifying the default data product, use the same build
 engine with an explicitly selected repository:
 
 ```python

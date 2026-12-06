@@ -171,5 +171,5 @@ python3 scripts/fetch_overlays.py \
   --out-dir /path/to/data \
   --crime-source /path/or/url/to/crime.csv \
   --voter-source /path/or/url/to/voter.csv
-python3 -m geocompare.interfaces.cli build /path/to/data
+geoexplore build /path/to/data
 ```

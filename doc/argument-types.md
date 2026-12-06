@@ -5,11 +5,11 @@
 Used by:
 
 ```bash
-geocompare query top <data_identifier>
-geocompare query bottom <data_identifier>
-geocompare query remoteness <data_identifier> <threshold>
-geocompare query local-average <data_identifier>
-geocompare export rows "<data_identifier_or_category> ..."
+geoexplore query top <data_identifier>
+geoexplore query bottom <data_identifier>
+geoexplore query remoteness <data_identifier> <threshold>
+geoexplore query local-average <data_identifier>
+geoexplore export rows "<data_identifier_or_category> ..."
 ```
 
 A data identifier is the canonical metric name used internally and on the CLI,
@@ -28,8 +28,8 @@ Use `_pct` suffixes for percentage-style identifiers.
 Use:
 
 ```bash
-geocompare sources
-geocompare sources --format json
+geoexplore sources
+geoexplore sources --format json
 ```
 
 This command lists built-in source information for:
@@ -58,10 +58,10 @@ Categories expand into groups of related identifiers when exporting tabular rows
 Used by:
 
 ```bash
-geocompare query profile "DISPLAY_LABEL"
-geocompare query similar "DISPLAY_LABEL"
-geocompare query nearest "DISPLAY_LABEL"
-geocompare export profile "DISPLAY_LABEL"
+geoexplore query profile "DISPLAY_LABEL"
+geoexplore query similar "DISPLAY_LABEL"
+geoexplore query nearest "DISPLAY_LABEL"
+geoexplore export profile "DISPLAY_LABEL"
 ```
 
 A display label is the exact geography name string, for example:
@@ -70,7 +70,7 @@ A display label is the exact geography name string, for example:
 - `Bethesda CDP, Maryland`
 - `Queens County, New York`
 
-If unsure, run `geocompare query search "name"` first.
+If unsure, run `geoexplore query search "name"` first.
 
 ## Scope
 
@@ -159,9 +159,9 @@ Multiple criteria can be joined with spaces, `,`, or `+`.
 Examples:
 
 ```bash
-geocompare query top median_rooms --where "population>=100000,median_rent<=1000" --universe places
-geocompare query top population --where "graduate_degree_or_higher>=150000" --universe places
-geocompare query remoteness median_household_income 100000 --universe tracts --where "population>=4000 population_density>=2500"
+geoexplore query top median_rooms --where "population>=100000,median_rent<=1000" --universe places
+geoexplore query top population --where "graduate_degree_or_higher>=150000" --universe places
+geoexplore query remoteness median_household_income 100000 --universe tracts --where "population>=4000 population_density>=2500"
 ```
 
 ## Numeric CLI values
@@ -173,8 +173,8 @@ allowed.
 Examples:
 
 ```bash
-geocompare query remoteness per_capita_income 40000 --universe places --county-population-min 1,000,000
-geocompare query local-average median_household_income --neighbors 1,500
+geoexplore query remoteness per_capita_income 40000 --universe places --county-population-min 1,000,000
+geoexplore query local-average median_household_income --neighbors 1,500
 ```
 
 When using shell metacharacters like `>` or `<`, quote the expression.

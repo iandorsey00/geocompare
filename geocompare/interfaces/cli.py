@@ -38,14 +38,14 @@ class GeoCompareCLI:
         parser = argparse.ArgumentParser(
             description="Explore and compare geography data from your local data products.",
             epilog=(
-                'Examples: geocompare build ~/data | geocompare query search "san francisco" '
-                '| geocompare query distance "San Francisco city, California" '
+                'Examples: geoexplore build ~/data | geoexplore query search "san francisco" '
+                '| geoexplore query distance "San Francisco city, California" '
                 '"San Jose city, California"'
             ),
-            prog="geocompare",
+            prog="geoexplore",
         )
         subparsers = parser.add_subparsers(
-            help="enter geocompare <command> -h for details",
+            help="enter geoexplore <command> -h for details",
             dest="command",
             required=True,
         )
@@ -58,7 +58,7 @@ class GeoCompareCLI:
         parser.add_argument(
             "--version",
             action="version",
-            version=f"geocompare {__version__}",
+            version=f"geoexplore {__version__}",
         )
 
         build_parser = subparsers.add_parser("build", help="build data products from source files")
@@ -78,7 +78,7 @@ class GeoCompareCLI:
 
         query_parser = subparsers.add_parser("query", help="query and compare geographies")
         query_subparsers = query_parser.add_subparsers(
-            help="enter geocompare query <command> -h for details",
+            help="enter geoexplore query <command> -h for details",
             dest="query_command",
             required=True,
         )
@@ -312,7 +312,7 @@ class GeoCompareCLI:
 
         export_parser = subparsers.add_parser("export", help="export data as CSV")
         export_subparsers = export_parser.add_subparsers(
-            help="enter geocompare export <command> -h for details",
+            help="enter geoexplore export <command> -h for details",
             dest="export_command",
             required=True,
         )

@@ -1,11 +1,11 @@
 # Commands
 
-GeoCompare stores runtime data products in SQLite at `bin/default.sqlite`.
+GeoExplore stores runtime data products in SQLite at `bin/default.sqlite`.
 
 ## Command structure
 
 ```bash
-geocompare [--log-level LEVEL] [--version] <command> [subcommand] [options]
+geoexplore [--log-level LEVEL] [--version] <command> [subcommand] [options]
 ```
 
 Top-level commands:
@@ -19,7 +19,7 @@ Top-level commands:
 ## Build
 
 ```bash
-geocompare build /path/to/data
+geoexplore build /path/to/data
 ```
 
 Notes:
@@ -31,8 +31,8 @@ Notes:
 ## Sources
 
 ```bash
-geocompare sources
-geocompare sources --format json
+geoexplore sources
+geoexplore sources --format json
 ```
 
 Notes:
@@ -45,18 +45,18 @@ Notes:
 ### Search
 
 ```bash
-geocompare query search "San Jose" -n 10
-geocompare query search "san" --format json
+geoexplore query search "San Jose" -n 10
+geoexplore query search "san" --format json
 ```
 
 ### Profile
 
 ```bash
-geocompare query profile "San Francisco city, California"
-geocompare query profile "San Francisco city, California" --profile-view compact
-geocompare query profile-compare "Mission Viejo city, California" "Carlsbad city, California"
-geocompare query map-links "San Francisco city, California"
-geocompare query map-links "San Francisco city, California" --street-bias arterials
+geoexplore query profile "San Francisco city, California"
+geoexplore query profile "San Francisco city, California" --profile-view compact
+geoexplore query profile-compare "Mission Viejo city, California" "Carlsbad city, California"
+geoexplore query map-links "San Francisco city, California"
+geoexplore query map-links "San Francisco city, California" --street-bias arterials
 ```
 
 `query map-links` prints:
@@ -79,9 +79,9 @@ Street View success but does not guarantee imagery.
 ### Similar
 
 ```bash
-geocompare query similar "Cupertino city, California" --universe places --in-state ny -n 15
-geocompare query similar-form "Sunnyvale city, California" --universe counties --in-state nj
-geocompare query similar "Mission Viejo city, California" --universes places,tracts -n 15
+geoexplore query similar "Cupertino city, California" --universe places --in-state ny -n 15
+geoexplore query similar-form "Sunnyvale city, California" --universe counties --in-state nj
+geoexplore query similar "Mission Viejo city, California" --universes places,tracts -n 15
 ```
 
 `query similar` uses the standard demographic GeoVector.
@@ -93,40 +93,40 @@ median year built, median rooms, and average household size.
 ### Top / Bottom
 
 ```bash
-geocompare query top per_capita_income --where "population>=50000" --universe places
-geocompare query bottom median_year_structure_built --universe places --in-state ny
-geocompare query top population --universes places,tracts -n 20
+geoexplore query top per_capita_income --where "population>=50000" --universe places
+geoexplore query bottom median_year_structure_built --universe places --in-state ny
+geoexplore query top population --universes places,tracts -n 20
 ```
 
 ### Nearest
 
 ```bash
-geocompare query nearest "ZCTA5 94104" --universe places -n 15
-geocompare query nearest "ZCTA5 94104" --universes All -n 15
+geoexplore query nearest "ZCTA5 94104" --universe places -n 15
+geoexplore query nearest "ZCTA5 94104" --universes All -n 15
 ```
 
 ### Remoteness
 
 ```bash
-geocompare query remoteness median_household_income 75000 --universe tracts --where "population>=2500"
-geocompare query remoteness per_capita_income 35000 --target above --scope "tracts+ca" -n 20
-geocompare query remoteness median_household_income 100000 --universe tracts --where "population_density>=2500" --county-population-min 1000000 --one-per-county
-geocompare query remoteness per_capita_income 40000 --universe places --where "population>=10000" --match-where "population>=1000"
-geocompare query remoteness per_capita_income 40000 --universes places,tracts --where "population>=10000"
+geoexplore query remoteness median_household_income 75000 --universe tracts --where "population>=2500"
+geoexplore query remoteness per_capita_income 35000 --target above --scope "tracts+ca" -n 20
+geoexplore query remoteness median_household_income 100000 --universe tracts --where "population_density>=2500" --county-population-min 1000000 --one-per-county
+geoexplore query remoteness per_capita_income 40000 --universe places --where "population>=10000" --match-where "population>=1000"
+geoexplore query remoteness per_capita_income 40000 --universes places,tracts --where "population>=10000"
 ```
 
 ### Local average
 
 ```bash
-geocompare query local-average median_household_income --universe tracts --neighbors 20 -n 20
-geocompare query local-average per_capita_income --scope "tracts+ca" --where "population_density>=2500" --county-population-min 1000000 --one-per-county
-geocompare query local-average median_household_income --universes "Places,Census Tracts" --neighbors 20 -n 20
+geoexplore query local-average median_household_income --universe tracts --neighbors 20 -n 20
+geoexplore query local-average per_capita_income --scope "tracts+ca" --where "population_density>=2500" --county-population-min 1000000 --one-per-county
+geoexplore query local-average median_household_income --universes "Places,Census Tracts" --neighbors 20 -n 20
 ```
 
 ### Distance
 
 ```bash
-geocompare query distance "Los Angeles city, California" "San Francisco city, California"
+geoexplore query distance "Los Angeles city, California" "San Francisco city, California"
 ```
 
 ## Resolve
@@ -134,8 +134,8 @@ geocompare query distance "Los Angeles city, California" "San Francisco city, Ca
 Use `resolve` when input is ambiguous and you want canonical results.
 
 ```bash
-geocompare resolve "San Francisco, CA" --state ca -n 5
-geocompare resolve "Springfield" --sumlevel 160 --format json
+geoexplore resolve "San Francisco, CA" --state ca -n 5
+geoexplore resolve "Springfield" --sumlevel 160 --format json
 ```
 
 ## Export
@@ -143,16 +143,16 @@ geocompare resolve "Springfield" --sumlevel 160 --format json
 ### Multiple rows
 
 ```bash
-geocompare export rows "population :income :housing" --universe places --where "population>=100000"
-geocompare export rows "population :race" --universe cbsas
-geocompare export rows "population :income" --universes places,tracts --where "population>=50000"
+geoexplore export rows "population :income :housing" --universe places --where "population>=100000"
+geoexplore export rows "population :race" --universe cbsas
+geoexplore export rows "population :income" --universes places,tracts --where "population>=50000"
 ```
 
 ### Single profile
 
 ```bash
-geocompare export profile "New York city, New York"
-geocompare export profile "New York city, New York" --profile-view compact
+geoexplore export profile "New York city, New York"
+geoexplore export profile "New York city, New York" --profile-view compact
 ```
 
 ## Output formats
@@ -167,7 +167,7 @@ Where supported:
 ## Help
 
 ```bash
-geocompare --help
-geocompare query --help
-geocompare query similar --help
+geoexplore --help
+geoexplore query --help
+geoexplore query similar --help
 ```

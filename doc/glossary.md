@@ -2,7 +2,7 @@
 
 ## Category
 
-A shorthand group of related data identifiers used by `geocompare export rows`.
+A shorthand group of related data identifiers used by `geoexplore export rows`.
 
 ## Data identifier
 

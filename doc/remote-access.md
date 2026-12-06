@@ -1,6 +1,6 @@
 # Remote Access
 
-GeoCompare can expose a minimal read-only web API for personal remote access.
+GeoExplore can expose a minimal read-only web API for personal remote access.
 
 This API wraps the existing query engine and serves the optional browser app
 in [web/](../web/README.md), while remaining independently runnable.
@@ -16,10 +16,10 @@ python3 -m pip install -e ".[web]"
 ## Run locally
 
 ```bash
-geocompare-api
+geoexplore-api
 ```
 
-Environment variables:
+Environment variables (unchanged from earlier releases):
 
 - `GEOCOMPARE_SQLITE_PATH`
   - path to the SQLite data product
@@ -34,7 +34,7 @@ Example:
 GEOCOMPARE_SQLITE_PATH=/path/to/default.sqlite \
 GEOCOMPARE_API_HOST=0.0.0.0 \
 GEOCOMPARE_API_PORT=8000 \
-geocompare-api
+geoexplore-api
 ```
 
 ## Endpoints
@@ -76,6 +76,10 @@ Similarity API notes:
   Adapt its placeholders to the deployment account and data location. If using
   the stack helper, install it as `geocompare.service` or set
   `GEOCOMPARE_SERVICE` to match the installed unit.
+- When upgrading to 0.18.0, change the installed unit's executable from
+  `geocompare-api` to `geoexplore-api` (preserving its environment and working
+  directory), reload the service manager, then restart after installing the new
+  package. The example unit already uses the new command.
 - Prefer binding the API to `127.0.0.1` and placing a reverse proxy such as
   Caddy or Nginx in front of it.
 - Keep the first deployment minimal:

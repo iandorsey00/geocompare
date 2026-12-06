@@ -9,7 +9,7 @@ Environment=PYTHONUNBUFFERED=1
 Environment=GEOCOMPARE_SQLITE_PATH=/srv/geocompare/data/default.sqlite
 Environment=GEOCOMPARE_API_HOST=127.0.0.1
 Environment=GEOCOMPARE_API_PORT=8000
-ExecStart=/srv/geocompare/app/.venv/bin/geocompare-api
+ExecStart=/srv/geocompare/app/.venv/bin/geoexplore-api
 Restart=always
 RestartSec=3
 

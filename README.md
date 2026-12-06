@@ -5,8 +5,9 @@
 GeoExplore is an interactive geographic discovery workspace built on the
 GeoCompare analytical engine. Search for a place, explore a map, discover
 ranked or remote places, compare profiles, and investigate nearby or similar
-geographies. The existing `geocompare` Python package, CLI and read-only HTTP
-API remain independently usable. The canonical repository is
+geographies. The Python package (internally named `geocompare`),
+`geoexplore` CLI, optional GUI and read-only HTTP API remain independently
+usable. The canonical repository is
 [geoexplore](https://github.com/iandorsey00/geoexplore).
 
 See the [exploration guide](doc/exploration.md) for workflows and the [table export guide](doc/wiki-tables.md) for reproducible research.
@@ -34,14 +35,16 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e .
 python scripts/fetch_latest_acs.py --out-dir /path/to/data
-geocompare build /path/to/data
-geocompare query search "San Francisco"
-geocompare query profile "San Francisco city, California"
+geoexplore build /path/to/data
+geoexplore query search "San Francisco"
+geoexplore query profile "San Francisco city, California"
 ```
 
 ![CLI remoteness query](docs/portfolio/screenshots/01-remoteness-workflow.png)
 
-See the [setup guide](doc/setup.md) for data requirements.
+See the [setup guide](doc/setup.md) for data requirements and upgrading from earlier
+versions. The installed commands are `geoexplore`, `geoexplore-gui`, and
+`geoexplore-api`.
 
 ## Web development
 
@@ -50,7 +53,7 @@ environment, start the API:
 
 ```bash
 python -m pip install -e ".[web]"
-geocompare-api
+geoexplore-api
 ```
 
 In another terminal from the repository root:

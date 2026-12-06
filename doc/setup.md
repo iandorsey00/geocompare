@@ -14,7 +14,7 @@ If setup fails at any step, capture the command and full error text.
 - `unzip`
 - Enough free disk space for ACS and gazetteer inputs
 
-## Install GeoCompare
+## Install GeoExplore
 
 ```bash
 git clone https://github.com/iandorsey00/geoexplore.git
@@ -23,6 +23,20 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e .
 ```
+
+## Upgrade from GeoExplore 0.17 or earlier
+
+In your existing activated virtual environment, reinstall the package:
+
+```bash
+python -m pip install -e .
+```
+
+Use `geoexplore`, `geoexplore-gui`, and `geoexplore-api` from 0.18.0 onward.
+The previous executable names are no longer installed. Query arguments,
+existing SQLite files, Python imports, and environment variables are unchanged.
+If you run the API as a service, update its launch command before restarting it
+(see [remote access](remote-access.md)).
 
 ## Prepare source data
 
@@ -77,7 +91,7 @@ For overlay naming and manifest guidance, see [Overlays](./overlays.md).
 ## Build data products
 
 ```bash
-geocompare build /path/to/data
+geoexplore build /path/to/data
 ```
 
 GeoCompare auto-detects the latest ACS year and latest compatible gazetteer
@@ -89,17 +103,17 @@ remain usable; build a new product for the Research workflow.
 ## Verify installation
 
 ```bash
-geocompare query search "San Francisco" -n 5
-geocompare query profile "San Francisco city, California"
+geoexplore query search "San Francisco" -n 5
+geoexplore query profile "San Francisco city, California"
 ```
 
 ## Troubleshooting
 
-- `command not found: geocompare`
+- `command not found: geoexplore`
   - Re-run `python3 -m pip install -e .` from the repo root.
 - Build fails with missing files
   - Confirm ACS files, geography files, lookup file, and gazetteer extracts are present.
 - `Sorry, no geographies match your criteria.`
   - Broaden `--scope` or `--where` filters and verify the data identifier name.
 - Exact geography name not found
-  - Use `geocompare query search "<name>"` first, then copy the exact display label.
+  - Use `geoexplore query search "<name>"` first, then copy the exact display label.

@@ -2,7 +2,7 @@
 
 Current production shape:
 
-- `geocompare` API service on `127.0.0.1:8000`
+- GeoExplore API service (unit `geocompare.service`) on `127.0.0.1:8000`
 - `georesolve` API service on `127.0.0.1:8080`
 - static frontend served from `/var/www/geocompare-web`
 - Caddy routing:
@@ -17,6 +17,18 @@ export REMOTE_HOST=your.server.ip.or.hostname
 export REMOTE_USER=your-ssh-user
 export PUBLIC_BASE_URL=https://example.yourdomain.com
 ```
+
+## Upgrading the API command
+
+Version 0.18.0 replaces the previous API executable with `geoexplore-api`.
+Before running the backend deployment helper, ensure the installed systemd
+unit's `ExecStart` points to the new executable within its existing virtual
+environment. Preserve the existing user, database path, and environment;
+reload the service manager before the helper restarts the service.
+See the [example unit](../../deploy/geocompare-api.service). To roll back to
+0.17.0, restore the previous executable in the unit as well as the previous
+software version. The service name, data product, and configuration keys do
+not need to change.
 
 ## 1. Frontend only
 

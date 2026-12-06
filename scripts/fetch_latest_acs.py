@@ -1447,7 +1447,7 @@ def main() -> int:
         if args.dry_run:
             log("Plan complete. No files downloaded; local completeness was not checked.")
         else:
-            log("Done. Data directory is ready for `geocompare build <out-dir>`.")
+            log("Done. Data directory is ready for `geoexplore build <out-dir>`.")
         return 0
 
     except RateLimitedError as e:

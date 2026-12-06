@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.18.0 — 2026-12-06
+
+- Renamed all three installed commands to `geoexplore`, `geoexplore-gui`, and
+  `geoexplore-api`. The former executable names are no longer installed.
+- Updated help and version output, command examples, data acquisition messages,
+  and the API launch template. Reinstall the Python package and update any
+  scripts or service units that invoke the old executable names before use.
+- Existing CLI arguments, Python imports, API routes, environment variables,
+  SQLite data products, and geographic discovery functionality are unchanged.
+
 ## 0.17.0 — 2026-12-06 — GeoExplore
 
 The first GeoExplore release consolidates the Phase 2 geographic discovery
