@@ -43,6 +43,11 @@ synthetic test estimates or data whose vintage is not established.
 
 For a nationwide matching-year dataset, see [the validation procedure](research-validation.md).
 
+Research previews and draft wiki tables use grouped numbers and currency
+symbols for readability. CSV values remain unformatted numbers, with units
+and source years in the headers and metadata. Missing estimates remain blank,
+and open-ended intervals retain their original suffixes.
+
 ## Edit Wikipedia responsibly
 
 Use the CSV or wiki markup as a local draft. Review the entire table, adapt

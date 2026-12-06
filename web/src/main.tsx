@@ -1,6 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import "leaflet/dist/leaflet.css";
+import "@fontsource-variable/inter";
 import App from "./App";
 import "./styles/app.css";
 

@@ -8,6 +8,7 @@ type SearchPanelProps = {
   onSuggestionSelect: (item: GeographySummary) => Promise<void>;
   isLoading: boolean;
   compact?: boolean;
+  autoFocus?: boolean;
   query: string;
   suggestions: GeographySummary[];
   onQueryChange: (value: string) => void;
@@ -18,6 +19,7 @@ export function SearchPanel({
   onSuggestionSelect,
   isLoading,
   compact = false,
+  autoFocus = true,
   query,
   suggestions,
   onQueryChange,
@@ -51,7 +53,7 @@ export function SearchPanel({
           <span>Search term</span>
           <div className="input-with-clear">
             <input
-              autoFocus
+              autoFocus={autoFocus}
               className={query ? "has-clear" : ""}
               type="text"
               value={query}
@@ -63,6 +65,9 @@ export function SearchPanel({
                 setShowSuggestions(true);
               }}
               onFocus={() => setShowSuggestions(true)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") setShowSuggestions(false);
+              }}
               placeholder="Place, address, coordinates, or map URL"
             />
             {query ? (

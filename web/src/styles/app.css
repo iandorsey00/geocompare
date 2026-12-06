@@ -1,8 +1,6 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
-
 :root {
   color-scheme: light dark;
-  font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+  font-family: "Inter Variable", "Helvetica Neue", Arial, sans-serif;
   line-height: 1.5;
   font-weight: 450;
   color: #16181c;
@@ -35,7 +33,7 @@ body {
   min-width: 320px;
   min-height: 100vh;
   background: var(--bg);
-  font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+  font-family: "Inter Variable", "Helvetica Neue", Arial, sans-serif;
   color: var(--ink);
 }
 
@@ -1505,7 +1503,7 @@ tbody tr.selected {
 }
 .explore-identity { display: grid; gap: 7px; justify-items: start; }
 .explore-identity .brand-mark {
-  font: 700 clamp(2rem, 4vw, 3.3rem)/.95 "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font: 700 clamp(2rem, 4vw, 3.3rem)/.95 "Helvetica Neue", Helvetica, "Inter Variable", Arial, sans-serif;
   letter-spacing: -.06em;
 }
 .explore-identity > span { color: var(--muted); font-size: .84rem; }
@@ -1582,7 +1580,9 @@ tbody tr.selected {
   font-size: 0.78rem;
   color: var(--accent-strong);
 }
-.research-workspace { display: grid; gap: 20px; min-width: 0; }
+.research-surface { min-width: 0; }
+.research-workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; min-width: 0; }
+.research-workspace > .panel { min-width: 0; }
 .research-source {
   background: var(--accent-soft);
   padding: 14px 18px;
@@ -1592,16 +1592,24 @@ tbody tr.selected {
 .research-source p { margin: 6px 0 0; color: var(--muted); font-size: 0.9rem; }
 .research-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: end; }
 .research-form > label { display: grid; gap: 6px; }
+.research-form + .analysis-note { margin-top: 12px; }
 .research-form select { width: 100%; min-height: 44px; border: 1px solid var(--line); border-radius: var(--radius-control); padding: 8px 12px; background: var(--input-bg); color: var(--ink); }
 .research-fieldset { grid-column: 1 / -1; min-width: 0; border: 1px solid var(--line); border-radius: var(--radius-control); padding: 14px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.research-fieldset .inline-toggle { white-space: normal; min-width: 0; }
+.research-fieldset .inline-toggle input { flex: 0 0 auto; }
 .research-fieldset small, .research-table small { color: var(--muted); font-weight: 400; }
 .research-form > button { grid-column: 1 / -1; justify-self: start; }
-.research-table-scroll { overflow-x: auto; max-width: 100%; border: 1px solid var(--line); border-radius: var(--radius-control); }
+.research-table-scroll { overflow-x: auto; min-width: 0; width: 100%; max-width: 100%; border: 1px solid var(--line); border-radius: var(--radius-control); }
 .research-table { border-collapse: collapse; width: 100%; font-size: 0.85rem; }
 .research-table th, .research-table td { text-align: left; padding: 12px; border-bottom: 1px solid var(--line); }
 .research-table td { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .research-table thead { background: var(--accent-soft); }
-.research-table thead th { min-width: 140px; vertical-align: top; }
+.research-table thead th { min-width: 128px; vertical-align: top; }
+.research-table th:first-child { min-width: 200px; }
+.research-table td:nth-child(n + 3), .research-table thead th:nth-child(n + 3) { text-align: right; }
+.research-geography-link { font-size: inherit; font-weight: 550; line-height: inherit; }
+.research-geography-link:hover { color: var(--accent); }
+.research-geography-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
 .research-table th small { display: block; margin-top: 4px; }
 .research-pagination { margin: 12px 0; }
 .research-error { color: #b64141; }

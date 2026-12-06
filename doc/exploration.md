@@ -69,7 +69,10 @@ References: [OSM tile policy](https://operations.osmfoundation.org/policies/tile
 
 Choose **Research** to select a geographic scope (states, counties, places,
 or census tracts), source metrics, and sort order. The preview is paginated,
-but CSV and draft MediaWiki exports include the entire returned scope. The
+but CSV and draft MediaWiki exports include the entire returned scope.
+Select a geography name to open its profile, then use **Back to Research**
+to resume the same table, filters, sort order and page; open the link in a new
+tab using standard browser shortcuts. The
 backend rejects scopes over 10,000 rows rather than silently truncating them.
 
 New SQLite builds retain official source labels and selected Census estimates

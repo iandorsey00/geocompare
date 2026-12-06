@@ -3,7 +3,8 @@ import { GeoCompareApi } from "../lib/api";
 import { stateOptions } from "../lib/geo-options";
 import { datasetLabel, researchCsv, researchWikitext } from "../lib/research-export";
 import { downloadFile } from "../lib/table-export";
-import type { ApiConfig, DatasetCatalog, ResearchTable, ResearchUniverse } from "../lib/types";
+import { formatResearchValue } from "../lib/research-format";
+import type { ApiConfig, DatasetCatalog, ResearchTable, ResearchTableRow, ResearchUniverse } from "../lib/types";
 import { SectionCard } from "./SectionCard";
 
 const DEFAULT_METRICS = ["population", "population_density", "per_capita_income", "median_household_income", "median_family_income"];
@@ -15,9 +16,11 @@ const universeLabels: Record<ResearchUniverse, string> = {
 type ResearchPanelProps = {
   config: ApiConfig;
   catalog: DatasetCatalog | null | undefined;
+  active: boolean;
+  onOpenProfile: (row: ResearchTableRow) => void;
 };
 
-export function ResearchPanel({ config, catalog }: ResearchPanelProps) {
+export function ResearchPanel({ config, catalog, active, onOpenProfile }: ResearchPanelProps) {
   const api = useMemo(() => new GeoCompareApi(config), [config]);
   const [universe, setUniverse] = useState<ResearchUniverse>("places");
   const [state, setState] = useState("");
@@ -30,6 +33,20 @@ export function ResearchPanel({ config, catalog }: ResearchPanelProps) {
   const [error, setError] = useState("");
   const activeRequest = useRef<AbortController | null>(null);
   useEffect(() => () => activeRequest.current?.abort(), []);
+  const returnContext = useRef<{ link: HTMLAnchorElement; scrollY: number } | null>(null);
+
+  // Keep the table mounted while a profile is open, then restore the reader's
+  // place and keyboard focus when they return.
+  useEffect(() => {
+    if (!active || !returnContext.current) return;
+    const context = returnContext.current;
+    returnContext.current = null;
+    const frame = window.requestAnimationFrame(() => {
+      window.scrollTo({ top: context.scrollY, behavior: "instant" });
+      context.link.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [active]);
 
   function toggleMetric(key: string) {
     setSelected((current) => current.includes(key) ? current.filter((value) => value !== key) : [...current, key]);
@@ -128,7 +145,7 @@ export function ResearchPanel({ config, catalog }: ResearchPanelProps) {
       {table && (
         <SectionCard eyebrow="Results" title={`${table.count.toLocaleString()} geographies`} subtitle={datasetLabel(table.dataset)}>
           <div className="result-toolbar">
-            <p className="analysis-note">{table.complete ? "Complete dataset scope" : "Incomplete table"} · Preview pages of {PAGE_SIZE}</p>
+            <p className="analysis-note">{table.complete ? "Complete dataset scope" : "Incomplete table"} · Preview pages of {PAGE_SIZE}. Select a geography to explore its profile.</p>
             <div className="export-actions">
               <button type="button" className="secondary-button" disabled={!canExport} onClick={() => downloadFile("geoexplore-research.csv", researchCsv(table), "text/csv;charset=utf-8")}>Download full CSV</button>
               <button type="button" className="text-link" disabled={!canExport} onClick={() => downloadFile("geoexplore-research.wiki", researchWikitext(table), "text/plain;charset=utf-8")}>Download draft wiki table</button>
@@ -144,8 +161,21 @@ export function ResearchPanel({ config, catalog }: ResearchPanelProps) {
                   <thead><tr><th scope="col">Geography</th><th scope="col">GEOID</th>
                     {table.fields.map((field) => <th scope="col" key={field.key}>{field.label}<small>{field.unit} · {field.source}</small></th>)}
                   </tr></thead>
-                  <tbody>{rows.map((row) => <tr key={row.geoid}><th scope="row">{row.name}</th><td>{row.geoid}</td>
-                    {table.fields.map((field) => <td key={field.key}>{row.values[field.key] == null ? "—" : String(row.values[field.key])}</td>)}
+                  <tbody>{rows.map((row) => <tr key={row.geoid}><th scope="row">
+                    <a
+                      className="text-link research-geography-link"
+                      href={`?geoid=${encodeURIComponent(row.geoid)}`}
+                      onClick={(event) => {
+                        // Modified clicks keep native new-tab/window behavior.
+                        if (event.defaultPrevented || event.button !== 0 || event.metaKey
+                          || event.ctrlKey || event.shiftKey || event.altKey) return;
+                        event.preventDefault();
+                        returnContext.current = { link: event.currentTarget, scrollY: window.scrollY };
+                        onOpenProfile(row);
+                      }}
+                    >{row.name}</a>
+                    </th><td>{row.geoid}</td>
+                    {table.fields.map((field) => <td key={field.key}>{formatResearchValue(field, row.values[field.key])}</td>)}
                   </tr>)}</tbody>
                 </table>
               </div>
@@ -156,7 +186,7 @@ export function ResearchPanel({ config, catalog }: ResearchPanelProps) {
               </div>
             </>
           ) : <p>No geographies were present in this dataset for the selected scope.</p>}
-          <p className="analysis-note">CSV and wiki downloads contain the entire result set, not just this page. Cite the original Census dataset and verify margins of error before publication.</p>
+          <p className="analysis-note">CSV and wiki downloads contain the entire result set, not just this page. CSV values remain unformatted for analysis. Cite the original Census dataset and verify margins of error before publication.</p>
         </SectionCard>
       )}
     </div>

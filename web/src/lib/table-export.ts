@@ -1,6 +1,7 @@
 import type { RankingRow } from "./types";
 
 type Cell = string | number | null | undefined;
+type WikiCell = Cell | { display: Cell; sortValue?: number };
 
 function csvCell(value: Cell): string {
   // Protect spreadsheets against formulas introduced by text cells.
@@ -30,12 +31,20 @@ export function tableCsv(headers: string[], values: Cell[][]): string {
   return [headers, ...values].map((row) => row.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }
 
-export function tableWikitext(headers: string[], values: Cell[][], comment: string): string {
+export function tableWikitext(headers: string[], values: WikiCell[][], comment: string): string {
+  function formatCell(value: WikiCell): string {
+    if (value != null && typeof value === "object") {
+      const display = wikiCell(value.display);
+      return typeof value.sortValue === "number" && Number.isFinite(value.sortValue)
+        ? `data-sort-value="${value.sortValue}" | ${display}` : display;
+    }
+    return wikiCell(value);
+  }
   return [
     `<!-- ${comment.replace(/--/g, "—")} -->`,
     '{| class="wikitable sortable"',
     "! " + headers.map(wikiCell).join(" !! "),
-    ...values.flatMap((row) => ["|-", "| " + row.map(wikiCell).join(" || ")]),
+    ...values.flatMap((row) => ["|-", "| " + row.map(formatCell).join(" || ")]),
     "|}",
   ].join("\n");
 }

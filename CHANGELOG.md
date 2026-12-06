@@ -2,6 +2,10 @@
 
 ## Unreleased — GeoExplore
 
+- Linked Research geography names directly to profiles, preserving the table, controls, pagination, scroll and keyboard focus on return.
+- Bundled the open-source Inter variable font locally and refined Research table overflow and metric controls on narrow screens.
+- Formatted Research previews and wiki drafts with grouped numbers and currency symbols, while retaining machine-readable CSV values and explicit median interval boundaries.
+
 - Corrected Gazetteer ingestion for header layouts both with and without GEOIDFQ, using actual ACS geography identifiers for joins, including modern metro, urban area, and ZIP geography prefixes.
 - Preserved the published 2024 ACS open-ended median intervals for income, housing value, and contract rent in public research tables.
 - Indexed place latitude during ZIP-area label generation, avoiding exhaustive nationwide distance scans while retaining the existing exact-distance and nearby-population scoring.

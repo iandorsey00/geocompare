@@ -18,6 +18,7 @@ import type {
   GeographyProfile,
   GeographySummary,
   NearestRow,
+  ResearchTableRow,
   SearchSelection,
   SelectedRow,
   SimilarityRow,
@@ -77,6 +78,7 @@ export default function App() {
   const [discoveryVisited, setDiscoveryVisited] = useState(false);
   const [discoverMode, setDiscoverMode] = useState<"ranking" | "remoteness">("ranking");
   const [searchView, setSearchView] = useState<"results" | "profile" | "compare">("results");
+  const [profileReturnSurface, setProfileReturnSurface] = useState<"results" | "research">("results");
   const [config] = useState<ApiConfig>(defaultConfig);
   const [isSearching, setIsSearching] = useState(false);
   const [isLoadingProfile, setIsLoadingProfile] = useState(false);
@@ -104,6 +106,7 @@ export default function App() {
 
   const api = useMemo(() => new GeoCompareApi(config), [config]);
   const activeSearchController = useRef<AbortController | null>(null);
+  const activeProfileRequest = useRef(0);
   const activeSuggestionController = useRef<AbortController | null>(null);
   const currentYear = new Date().getFullYear();
   const visibleFeedback = feedback === DEFAULT_FEEDBACK ? "" : feedback;
@@ -121,6 +124,9 @@ export default function App() {
   }, [api]);
 
   function handleReturnHome() {
+    setProfileReturnSurface("results");
+    activeProfileRequest.current += 1;
+    setIsLoadingProfile(false);
     activeSearchController.current?.abort();
     activeSuggestionController.current?.abort();
     setSurface("search");
@@ -159,12 +165,82 @@ export default function App() {
   }
 
   function openSearchResult(place: GeographySummary) {
+    setProfileReturnSurface("results");
     const selection: SearchSelection = { kind: "search", item: place };
     setSurface("search");
     setSelected(selection);
     setSearchView("profile");
     void loadProfileForSelection(selection);
   }
+
+  function openResearchProfile(row: Pick<ResearchTableRow, "name" | "geoid">, addHistory = true) {
+    activeSearchController.current?.abort();
+    activeSuggestionController.current?.abort();
+    setSearchSuggestions([]);
+    setSearchInputValue(row.name);
+    setProfileReturnSurface("research");
+    const selection: SearchSelection = {
+      kind: "search",
+      item: {
+        name: row.name,
+        display_name: row.name,
+        canonical_name: row.name,
+        geoid: row.geoid,
+        sumlevel: row.geoid.slice(0, 3),
+        state: null,
+        counties: [],
+        counties_display: [],
+      },
+    };
+    if (addHistory) {
+      // Keep the mounted Research table as a browser-history entry; public
+      // GEOIDs make the profile link shareable without persisting local data.
+      window.history.replaceState({ geoExploreNavigation: "research-table" }, "");
+      window.history.pushState(
+        { geoExploreNavigation: "research-profile", geoid: row.geoid, name: row.name },
+        "",
+        `?geoid=${encodeURIComponent(row.geoid)}`,
+      );
+    }
+    setSurface("search");
+    setSelected(selection);
+    setSearchView("profile");
+    setFeedback(`Opening ${row.name}…`);
+    window.scrollTo({ top: 0, behavior: "instant" });
+    void loadProfileForSelection(selection, true);
+  }
+
+  function showResearch() {
+    setResearchVisited(true);
+    if (surface === "search" && searchView === "profile" && profileReturnSurface === "research"
+        && window.history.state?.geoExploreNavigation === "research-profile") {
+      window.history.back();
+      return;
+    }
+    activeProfileRequest.current += 1;
+    setIsLoadingProfile(false);
+    setSurface("research");
+    setFeedback(DEFAULT_FEEDBACK);
+  }
+
+  // Only Research-to-profile navigation uses browser history. Other workspace
+  // navigation retains its existing behavior.
+  useEffect(() => {
+    if (!researchVisited) return;
+    function restoreResearchNavigation(event: PopStateEvent) {
+      if (event.state?.geoExploreNavigation === "research-table") {
+        activeProfileRequest.current += 1;
+        setIsLoadingProfile(false);
+        setSurface("research");
+        setFeedback(DEFAULT_FEEDBACK);
+      } else if (event.state?.geoExploreNavigation === "research-profile"
+          && typeof event.state.geoid === "string" && typeof event.state.name === "string") {
+        openResearchProfile({ geoid: event.state.geoid, name: event.state.name }, false);
+      }
+    }
+    window.addEventListener("popstate", restoreResearchNavigation);
+    return () => window.removeEventListener("popstate", restoreResearchNavigation);
+  }, [api, researchVisited]);
 
   function updateShareUrl(params: { q?: string; geoid?: string }) {
     if (typeof window === "undefined") {
@@ -184,7 +260,14 @@ export default function App() {
     const currentUrl = `${window.location.pathname}${window.location.search}`;
 
     if (nextUrl !== currentUrl) {
-      window.history.replaceState(null, "", nextUrl);
+      const state = window.history.state;
+      const researchProfile = state?.geoExploreNavigation === "research-profile"
+        && profileReturnSurface === "research" && params.geoid;
+      window.history.replaceState(
+        researchProfile ? { ...state, geoid: params.geoid, name: profile?.name ?? state.name } : null,
+        "",
+        nextUrl,
+      );
     }
   }
 
@@ -294,9 +377,12 @@ export default function App() {
       return;
     }
 
-    if (searchView === "profile" && profile?.geoid) {
-      updateShareUrl({ geoid: profile.geoid });
-      return;
+    if (searchView === "profile") {
+      const geoid = profile?.geoid ?? (selected?.kind === "search" ? selected.item.geoid : null);
+      if (geoid) {
+        updateShareUrl({ geoid });
+        return;
+      }
     }
 
     if (lastSearchQuery.trim()) {
@@ -305,7 +391,7 @@ export default function App() {
     }
 
     updateShareUrl({});
-  }, [lastSearchQuery, profile?.geoid, searchView, surface, urlSyncReady]);
+  }, [lastSearchQuery, profile?.geoid, profileReturnSurface, searchView, selected, surface, urlSyncReady]);
 
   useEffect(() => {
     const trimmedQuery = searchInputValue.trim();
@@ -354,7 +440,8 @@ export default function App() {
     return () => window.clearTimeout(timeoutId);
   }, [api, searchInputValue, surface]);
 
-  async function loadProfileForSelection(selection: SearchSelection) {
+  async function loadProfileForSelection(selection: SearchSelection, exactGeoid = false) {
+    const request = ++activeProfileRequest.current;
     const attempts = [
       selection.item.display_name,
       selection.item.name,
@@ -371,11 +458,18 @@ export default function App() {
     if (selection.item.geoid) {
       try {
         const nextProfile = await api.profileByGeoid(selection.item.geoid, true);
+        if (request !== activeProfileRequest.current) return;
         setProfile(nextProfile);
         setFeedback(`Opened ${nextProfile.name}.`);
         setIsLoadingProfile(false);
         return;
       } catch {
+        if (request !== activeProfileRequest.current) return;
+        if (exactGeoid) {
+          setIsLoadingProfile(false);
+          setFeedback("Profile unavailable.");
+          return;
+        }
         // Fall back to name-based lookup below.
       }
     }
@@ -383,6 +477,7 @@ export default function App() {
     for (const attempt of attempts) {
       try {
         const nextProfile = await api.profile(attempt, true);
+        if (request !== activeProfileRequest.current) return;
         setProfile(nextProfile);
         setFeedback(`Opened ${nextProfile.name}.`);
         setIsLoadingProfile(false);
@@ -392,6 +487,7 @@ export default function App() {
       }
     }
 
+    if (request !== activeProfileRequest.current) return;
     setIsLoadingProfile(false);
     setFeedback("Profile unavailable.");
   }
@@ -478,6 +574,7 @@ export default function App() {
   }
 
   function openProfileFromCompare(nextProfile: GeographyProfile) {
+    setProfileReturnSurface("results");
     setSelected({
       kind: "search",
       item: {
@@ -528,6 +625,7 @@ export default function App() {
       openLocation(params.q.trim());
       return;
     }
+    setProfileReturnSurface("results");
     setSearchInputValue(params.q);
     setSearchSuggestions([]);
     setLastSearchQuery(params.q);
@@ -605,6 +703,7 @@ export default function App() {
   }
 
   async function handleSuggestionSelect(summary: GeographySummary) {
+    setProfileReturnSurface("results");
     activeSuggestionController.current?.abort();
     activeSearchController.current?.abort();
     setSearchInputValue(summary.display_name || summary.name);
@@ -671,7 +770,7 @@ export default function App() {
           <nav className="explore-nav" aria-label="Primary actions">
             <button className={surface === "search" ? "is-active" : ""} aria-pressed={surface === "search"} onClick={() => setSurface("search")} type="button">Explore</button>
             <button className={surface === "ranking" ? "is-active" : ""} aria-pressed={surface === "ranking"} onClick={() => { setDiscoveryVisited(true); setSurface("ranking"); }} type="button">Discover</button>
-            <button className={surface === "research" ? "is-active" : ""} aria-pressed={surface === "research"} onClick={() => { setResearchVisited(true); setSurface("research"); }} type="button">Research</button>
+            <button className={surface === "research" ? "is-active" : ""} aria-pressed={surface === "research"} onClick={showResearch} type="button">Research</button>
             <button className={surface === "resolve" ? "is-active" : ""} aria-pressed={surface === "resolve"} onClick={() => openLocation()} type="button">Locate</button>
           </nav>
         </header>
@@ -716,6 +815,7 @@ export default function App() {
             ) : null}
             <SearchPanel
               compact
+              autoFocus={searchView === "results" && !initialUrlParams.geoid}
               isLoading={isSearching}
               onQueryChange={setSearchInputValue}
               onSearch={handleSearch}
@@ -739,8 +839,8 @@ export default function App() {
           />
         ) : null}
         {researchVisited ? (
-          <div hidden={surface !== "research"}>
-            <ResearchPanel config={config} catalog={datasetCatalog} />
+          <div className="research-surface" hidden={surface !== "research"}>
+            <ResearchPanel config={config} catalog={datasetCatalog} active={surface === "research"} onOpenProfile={openResearchProfile} />
           </div>
         ) : null}
         {discoveryVisited ? (
@@ -786,6 +886,7 @@ export default function App() {
                 }}
                 comparedGeoids={new Set(compareProfiles.map((profileItem) => profileItem.geoid ?? ""))}
                 onSelect={(nextSelection) => {
+                  setProfileReturnSurface("results");
                   setSelected(nextSelection);
                   setSearchView("profile");
                   void loadProfileForSelection(nextSelection as SearchSelection);
@@ -799,6 +900,10 @@ export default function App() {
                 <button
                   className="text-link back-link"
                   onClick={() => {
+                    if (profileReturnSurface === "research") {
+                      showResearch();
+                      return;
+                    }
                     setSearchView("results");
                     setNearestRows([]);
                     setNearestStatus("");
@@ -807,7 +912,7 @@ export default function App() {
                   }}
                   type="button"
                 >
-                  Back to results
+                  {profileReturnSurface === "research" ? "Back to Research" : "Back to results"}
                 </button>
                 <DetailPanel
                   selected={selected}

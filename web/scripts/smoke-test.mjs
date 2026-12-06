@@ -57,7 +57,7 @@ try {
     cwd: rootDir,
   });
   await waitFor(`${apiUrl}/health`);
-  start(process.execPath, ["node_modules/vite/bin/vite.js", "preview", "--host", host, "--port", String(webPort), "--strictPort"], {
+  start(process.execPath, ["node_modules/vite/bin/vite.js", "preview", "--host", host, "--port", String(webPort), "--strictPort", "--bypass-lock"], {
     cwd: webDir,
     env: { ...process.env, GEOCOMPARE_API_TARGET: apiUrl, GEOCOMPARE_PROXY_TARGET: "" },
   });
@@ -149,18 +149,64 @@ try {
   const csv = await readFile(await researchCsv.path(), "utf8");
   for (const name of ["Alpha", "Beta", "Gamma"]) assert.match(csv, new RegExp(`Demo ${name} city, California`));
   assert.match(csv, /B19113_001E/);
+  assert.match(csv, /"90000"/);
+  assert.doesNotMatch(csv, /\$90,000/);
+  await page.getByText("$90,000", { exact: true }).first().waitFor();
   assert.match(csv, /synthetic/);
   const researchWikiDownload = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download draft wiki table" }).click();
   const researchWiki = await researchWikiDownload;
-  assert.match(await readFile(await researchWiki.path(), "utf8"), /Illustrative test dataset/);
+  const wikiResearch = await readFile(await researchWiki.path(), "utf8");
+  assert.match(wikiResearch, /Illustrative test dataset/);
+  assert.match(wikiResearch, /data-sort-value="90000" \| \$90,000/);
 
-  // A second viewport checks that a direct profile link remains usable on mobile.
+  // No Google Fonts request: the variable font is served with the application.
+  await page.evaluate(() => document.fonts.ready);
+  assert.ok(await page.evaluate(() => [...document.fonts].some(
+    (font) => font.family === "Inter Variable" && font.status === "loaded",
+  )));
+
+  // Research names are real links; modified clicks open a separate profile tab.
+  await page.getByLabel("Sort by", { exact: true }).selectOption("median_household_income");
+  await page.getByLabel("Direction", { exact: true }).selectOption("desc");
+  await page.getByRole("button", { name: "Build complete table" }).click();
+  const researchLink = page.getByRole("link", { name: "Demo Gamma city, California", exact: true });
+  await researchLink.waitFor();
+  assert.equal(await researchLink.getAttribute("href"), "?geoid=1600000US0699993");
+  const tabEvent = page.context().waitForEvent("page");
+  await researchLink.click({ modifiers: ["Control"] });
+  const profileTab = await tabEvent;
+  await profileTab.getByRole("heading", { name: "Demo Gamma city, California", exact: true }).waitFor();
+  await profileTab.close();
+  await researchLink.click();
+  await page.getByRole("heading", { name: "Demo Gamma city, California", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Back to Research", exact: true }).click();
+  await page.getByRole("heading", { name: "3 geographies", exact: true }).waitFor();
+  assert.equal(await page.getByLabel("State", { exact: true }).inputValue(), "CA");
+  assert.equal(await page.getByLabel("Sort by", { exact: true }).inputValue(), "median_household_income");
+  assert.equal(await page.getByLabel("Direction", { exact: true }).inputValue(), "desc");
+  assert.equal(await page.locator(".research-table tbody tr").first().getByRole("link").innerText(), "Demo Gamma city, California");
+  await researchLink.click();
+  await page.getByRole("heading", { name: "Demo Gamma city, California", exact: true }).waitFor();
+  await page.goBack();
+  await page.getByRole("heading", { name: "3 geographies", exact: true }).waitFor();
+  await page.goForward();
+  await page.getByRole("heading", { name: "Demo Gamma city, California", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Back to Research", exact: true }).click();
+  await page.getByRole("heading", { name: "3 geographies", exact: true }).waitFor();
+
+  // A narrow viewport keeps the wide research table in its own scroll region.
   await page.setViewportSize({ width: 390, height: 844 });
+  assert.deepEqual(await page.evaluate(() => {
+    const table = document.querySelector(".research-table-scroll");
+    return { pageFits: document.documentElement.scrollWidth === innerWidth,
+      tableScrolls: table.scrollWidth > table.clientWidth };
+  }), { pageFits: true, tableScrolls: true });
+  // A direct profile link remains usable on mobile.
   await page.goto(`${webUrl}/?geoid=1600000US0699991`);
   await page.getByRole("heading", { name: "Demo Alpha city, California", exact: true }).waitFor();
   assert.deepEqual(pageErrors, []);
-  console.log(`Browser smoke test passed: map search, profiles, compare, ranking, complete research exports, location routing, version, and mobile profile (${version})`);
+  console.log(`Browser smoke test passed: map search, profiles, compare, ranking, complete research exports and profile links, bundled typography, location routing, version, and mobile profile (${version})`);
 } finally {
   await browser?.close();
   for (const child of processes.reverse()) child.kill("SIGTERM");

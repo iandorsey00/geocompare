@@ -46,6 +46,12 @@ Set `GEOCOMPARE_PUBLIC_URL` at build time for canonical and social-preview links
 and optionally `GEORESOLVE_VERSION` for service version display. The GeoCompare
 API and web package versions share the [product release version](../doc/versioning.md).
 
+## Typography
+
+Inter Variable is bundled locally through Fontsource; the browser makes no
+third-party font requests. The redistribution license is in
+[public/licenses/inter.txt](public/licenses/inter.txt).
+
 ## Browser smoke test
 
 With the Python development and web extras installed and activated, build the

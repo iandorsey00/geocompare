@@ -1,5 +1,6 @@
 import type { DatasetProvenance, ResearchTable } from "./types";
 import { tableCsv, tableWikitext } from "./table-export";
+import { formatResearchValue, researchSortValue } from "./research-format";
 
 export function datasetLabel(dataset: DatasetProvenance): string {
   if (dataset.kind === "synthetic") return "Illustrative test dataset";
@@ -31,7 +32,10 @@ export function researchWikitext(table: ResearchTable): string {
     (field) => `${field.label} (${field.unit})`,
   )];
   const values = table.rows.map((row) => [
-    row.name, row.geoid, row.state, ...table.fields.map((field) => row.values[field.key]),
+    row.name, row.geoid, row.state, ...table.fields.map((field) => ({
+      display: formatResearchValue(field, row.values[field.key]),
+      sortValue: researchSortValue(row.values[field.key]),
+    })),
   ]);
   // Provenance comes from the exact query snapshot, never from a presumed latest release.
   const sourceComment = [
