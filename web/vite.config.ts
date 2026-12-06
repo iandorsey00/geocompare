@@ -77,6 +77,14 @@ export default defineConfig(({ mode }) => {
         },
       },
     ],
+    build: {
+      rolldownOptions: {
+        output: {
+          // Keep the separately cached map library out of the application chunk.
+          codeSplitting: { groups: [{ name: "leaflet", test: /node_modules[\\/]leaflet[\\/]/ }] },
+        },
+      },
+    },
     test: {
       environment: "jsdom",
       globals: true,

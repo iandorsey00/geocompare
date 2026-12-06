@@ -312,7 +312,8 @@ def url_exists(url: str, timeout: int = 20, max_attempts: int = 2) -> bool:
     return False
 
 
-def discover_latest_acs_year() -> str:
+def discover_latest_acs_release() -> tuple[str, str]:
+    """Choose the newest verified release, not merely the newest year directory."""
     years: set[int] = set()
     try:
         html = fetch_text(ACS_ROOT)
@@ -322,17 +323,22 @@ def discover_latest_acs_year() -> str:
     except Exception:
         pass
 
-    # Fallback: probe recent years directly for usable ACS layouts.
+    # Only probe recent years if directory discovery failed; stop at the first
+    # usable release instead of repeatedly requesting sites for older years.
     current = time.gmtime().tm_year
-    for year in range(current + 1, current - 15, -1):
+    candidates = sorted(years, reverse=True) if years else range(current + 1, current - 15, -1)
+    for year in candidates:
         check_cancelled()
-        if detect_acs_layout_for_year(year) is not None:
-            years.add(year)
+        layout = detect_acs_layout_for_year(year)
+        if layout is not None:
+            return str(year), layout
 
-    if years:
-        return str(max(years))
+    raise DownloadError(f"Could not discover a usable ACS release from {ACS_ROOT}")
 
-    raise DownloadError(f"Could not discover ACS years from {ACS_ROOT}")
+
+def discover_latest_acs_year() -> str:
+    """Compatibility helper for callers that need only the year."""
+    return discover_latest_acs_release()[0]
 
 
 def is_sequence_based_acs_year(year: int) -> bool:
@@ -365,37 +371,70 @@ def is_sequence_based_acs_year(year: int) -> bool:
 
 
 def is_table_based_acs_year(year: int) -> bool:
+    """Verify that the national geography file and every required table exist."""
     base = f"{ACS_ROOT}{year}/table-based-SF/"
-    pages = [
-        urljoin(base, "documentation/"),
-        urljoin(base, "data/5YRData/"),
-    ]
-    for page in pages:
-        try:
-            html = fetch_text(page)
-        except RateLimitedError:
-            raise
-        except Exception:
-            continue
-        if f"Geos{year}5YR.txt" in html or f"acsdt5y{year}-b01003.dat" in html:
-            return True
+    data_dir = urljoin(base, "data/5YRData/")
+    filenames = [f"acsdt5y{year}-{table.lower()}.dat" for table in sorted(REQUIRED_TABLE_IDS)]
+    try:
+        # One directory read can verify all tables. Optional research tables
+        # do not block release selection.
+        listing = fetch_text(data_dir).lower()
+    except RateLimitedError:
+        raise
+    except Exception:
+        # If directory listings are unavailable, probe files only until the
+        # first missing requirement. Never download data during discovery.
+        if not all(url_exists(urljoin(data_dir, filename)) for filename in filenames):
+            return False
+    else:
+        if not all(filename in listing for filename in filenames):
+            return False
 
-    candidates = [
-        urljoin(base, f"documentation/Geos{year}5YR.txt"),
-        urljoin(base, f"data/5YRData/acsdt5y{year}-b01003.dat"),
-    ]
-    return any(url_exists(url) for url in candidates)
+    geography = f"Geos{year}5YR.txt"
+    documentation = urljoin(base, "documentation/")
+    try:
+        if geography.lower() in fetch_text(documentation).lower():
+            return True
+    except RateLimitedError:
+        raise
+    except Exception:
+        pass
+    return any(
+        url_exists(url) for url in (urljoin(documentation, geography), urljoin(base, geography))
+    )
 
 
 def detect_acs_layout_for_year(year: int) -> str | None:
     if is_table_based_acs_year(year):
         return "table"
-    if is_sequence_based_acs_year(year):
+    # The modern Census five-year Summary File is table-based (2022 onward).
+    # Keep the transition/legacy sequence probe for earlier releases only; a
+    # placeholder directory is not a supported sequence release.
+    if year <= 2022 and is_sequence_based_acs_year(year):
         return "sequence"
     return None
 
 
-def discover_latest_gazetteer_year() -> str:
+def is_complete_gazetteer_year(year: str) -> bool:
+    """Check that one Gazetteer vintage contains every required geography file."""
+    try:
+        listing = fetch_text(urljoin(GAZETTEER_ROOT, f"{year}_Gazetteer/")).lower()
+    except RateLimitedError:
+        raise
+    except Exception:
+        return all(
+            any(url_exists(url) for url, _ in gazetteer_source_candidates(year, name))
+            for name in (template.format(year=year) for template in GAZ_FILES)
+        )
+    return all(
+        name.lower() in listing or name.lower().replace(".txt", ".zip") in listing
+        for name in (template.format(year=year) for template in GAZ_FILES)
+    )
+
+
+def discover_latest_gazetteer_year(preferred_year: str | None = None) -> str:
+    if preferred_year and is_complete_gazetteer_year(preferred_year):
+        return preferred_year
     years: list[int] = []
     try:
         html = fetch_text(GAZETTEER_ROOT)
@@ -416,17 +455,15 @@ def discover_latest_gazetteer_year() -> str:
             years = []
 
     if years:
-        return str(max(years))
+        for year in sorted(set(years), reverse=True):
+            if str(year) != preferred_year and is_complete_gazetteer_year(str(year)):
+                return str(year)
+        raise DownloadError("No complete Gazetteer release was found.")
 
-    # Fallback: probe recent place gazetteers directly.
+    # Fallback: probe recent Gazetteer releases directly.
     current = time.gmtime().tm_year
     for year in range(current + 1, current - 20, -1):
-        candidates = [
-            urljoin(GAZETTEER_ROOT, f"{year}_Gaz_place_national.txt"),
-            urljoin(GAZETTEER_ROOT, f"{year}_Gazetteer/{year}_Gaz_place_national.txt"),
-            urljoin(GAZETTEER_ROOT, f"{year}_Gazetteer/{year}_Gaz_place_national.zip"),
-        ]
-        if any(url_exists(url) for url in candidates):
+        if str(year) != preferred_year and is_complete_gazetteer_year(str(year)):
             return str(year)
 
     raise DownloadError(f"Could not discover gazetteer years from {GAZETTEER_ROOT}")
@@ -503,7 +540,6 @@ def download_file(
     max_attempts: int,
     progress_prefix: str = "",
 ) -> str:
-    dest.parent.mkdir(parents=True, exist_ok=True)
     if dest.exists() and not overwrite:
         return "exists"
 
@@ -511,6 +547,7 @@ def download_file(
         log(f"DRY-RUN: {url} -> {dest}")
         return "planned"
 
+    dest.parent.mkdir(parents=True, exist_ok=True)
     part = dest.with_suffix(dest.suffix + ".part")
     start = part.stat().st_size if (resume and part.exists()) else 0
 
@@ -1150,19 +1187,19 @@ def main() -> int:
     try:
         lookup_dest = out_dir / "ACS_5yr_Seq_Table_Number_Lookup.txt"
         geos_dest = out_dir / "Geos00005YR.txt"
+        discovered_layout = None
         if args.acs_year:
             acs_start_year = int(args.acs_year)
         else:
-            acs_start_year = int(discover_latest_acs_year())
+            discovered_year, discovered_layout = discover_latest_acs_release()
+            acs_start_year = int(discovered_year)
         acs_year = str(acs_start_year)
         acs_layout = None
         bootstrap_status = None
         last_bootstrap_error = None
 
-        # If auto-discovering, step back until we find a supported layout.
-        fallback_years = (
-            [acs_start_year] if args.acs_year else list(range(acs_start_year, 2009, -1))
-        )
+        # Discovery already selected a usable release; download that exact vintage.
+        fallback_years = [acs_start_year]
 
         if args.archive_existing:
             archive_existing(out_dir, dry_run=args.dry_run)
@@ -1176,6 +1213,8 @@ def main() -> int:
 
                 geos_dest = out_dir / f"Geos{acs_year}5YR.txt"
                 try:
+                    if discovered_layout == "sequence":
+                        raise DownloadError("The discovered release uses the sequence layout.")
                     bootstrap_status = fetch_table_geography_file(
                         acs_year,
                         geos_dest,
@@ -1194,6 +1233,8 @@ def main() -> int:
                     bootstrap_errors.append(f"table: {e}")
 
                 try:
+                    if discovered_layout == "table":
+                        raise DownloadError("The discovered release uses the table layout.")
                     bootstrap_status = fetch_lookup_file(
                         acs_year,
                         lookup_dest,
@@ -1230,13 +1271,9 @@ def main() -> int:
         if args.gazetteer_year:
             gaz_year = args.gazetteer_year
         else:
-            try:
-                gaz_year = discover_latest_gazetteer_year()
-            except RateLimitedError:
-                raise
-            except DownloadError:
-                # Fallback when gazetteer listing endpoints are unavailable.
-                gaz_year = str(min(int(acs_year) + 1, time.gmtime().tm_year))
+            gaz_year = discover_latest_gazetteer_year(acs_year)
+        if gaz_year != acs_year:
+            log(f"WARNING: ACS {acs_year} and Gazetteer {gaz_year} have different vintages.")
 
         log(f"ACS year: {acs_year}")
         log(f"ACS layout: {acs_layout}")
@@ -1379,35 +1416,19 @@ def main() -> int:
         for txt_name in gaz_targets:
             dest = out_dir / txt_name
             try:
-                result = None
-                last_err = None
-                for year_offset in range(0, 5):
-                    try_year = str(int(gaz_year) - year_offset)
-                    try_name = txt_name.replace(gaz_year + "_", try_year + "_", 1)
-                    try_dest = dest if try_year == gaz_year else (out_dir / try_name)
-                    try:
-                        result = fetch_gazetteer_file(
-                            try_name,
-                            try_dest,
-                            gaz_year=try_year,
-                            overwrite=args.overwrite,
-                            resume=not args.no_resume,
-                            dry_run=args.dry_run,
-                            timeout=args.timeout,
-                            max_attempts=args.max_attempts,
-                            progress_prefix=next_prefix(),
-                        )
-                        if try_year != gaz_year and not args.dry_run:
-                            # Normalize filename to the year actually fetched.
-                            dest = try_dest
-                        break
-                    except RateLimitedError:
-                        raise
-                    except DownloadError as e:
-                        last_err = e
-                        continue
-                if result is None:
-                    raise DownloadError(f"Could not fetch gazetteer {txt_name}: {last_err}")
+                # All geography files must come from one selected vintage.
+                # Falling back per file can produce an invalid mixed source set.
+                result = fetch_gazetteer_file(
+                    txt_name,
+                    dest,
+                    gaz_year=gaz_year,
+                    overwrite=args.overwrite,
+                    resume=not args.no_resume,
+                    dry_run=args.dry_run,
+                    timeout=args.timeout,
+                    max_attempts=args.max_attempts,
+                    progress_prefix=next_prefix(),
+                )
                 if result != "exists":
                     log(f"{dest.name}: {result}")
                 required_paths.append(dest)
@@ -1423,7 +1444,10 @@ def main() -> int:
             raise DownloadError(f"Download completed with {failures} failures")
 
         verify_required_files(required_paths, dry_run=args.dry_run)
-        log("Done. Data directory is ready for `geocompare build <out-dir>`.")
+        if args.dry_run:
+            log("Plan complete. No files downloaded; local completeness was not checked.")
+        else:
+            log("Done. Data directory is ready for `geocompare build <out-dir>`.")
         return 0
 
     except RateLimitedError as e:

@@ -1,6 +1,17 @@
 # Changelog
 
-## Unreleased — GeoExplore
+## 0.17.0 — 2026-12-06 — GeoExplore
+
+The first GeoExplore release consolidates the Phase 2 geographic discovery
+workspace and reproducible public research workflow. The GeoCompare Python
+package, CLI, GUI, API routes, and existing SQLite products remain compatible.
+Research requires a database rebuilt from public Census source files; the
+previous nationwide product was validated against 2020–2024 ACS and the
+2024 Gazetteer. GeoResolve remains an independent optional service.
+
+- Improved automatic Census discovery: verify complete ACS table releases, stop at the newest verified release, and prefer a single complete matching-year Gazetteer.
+- Updated and pinned official CI actions to supported Node 24 versions; split the map library into a separately cached frontend chunk.
+- Verified the patched Black 26.10.1 dependency, with clean Python and npm dependency audits.
 
 - Renamed the consolidated repository to `geoexplore` while retaining `geocompare` package, CLI, and API compatibility.
 

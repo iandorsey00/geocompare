@@ -27,7 +27,10 @@ python -m pip install -e .
 ## Prepare source data
 
 The recommended workflow is to fetch the latest compatible ACS and gazetteer
-files automatically:
+files automatically. Discovery checks available releases newest-first and, for
+modern ACS releases, verifies all required estimate tables before choosing a
+year. It prefers a complete matching-year Gazetteer; a different vintage is
+reported explicitly. Gazetteer files are not mixed across years.
 
 ```bash
 python3 scripts/fetch_latest_acs.py --out-dir /path/to/data
