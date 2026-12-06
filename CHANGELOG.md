@@ -2,6 +2,8 @@
 
 ## Unreleased — GeoExplore
 
+- Renamed the consolidated repository to `geoexplore` while retaining `geocompare` package, CLI, and API compatibility.
+
 - Made the Research state requirement visible and focused the State selector with an inline validation message when a scoped table cannot be built.
 
 - Linked Research geography names directly to profiles, preserving the table, controls, pagination, scroll and keyboard focus on return.

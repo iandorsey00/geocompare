@@ -2,6 +2,9 @@
 
 GeoExplore is a single product with the GeoCompare Python engine, CLI, API, and
 React/TypeScript browser app in `web/`. GeoResolve remains an external service.
+The [geoexplore](https://github.com/iandorsey00/geoexplore) repository is the
+canonical source; the Python package and CLI retain the `geocompare` name
+for compatibility.
 
 ## Baseline
 

@@ -6,7 +6,8 @@ GeoExplore is an interactive geographic discovery workspace built on the
 GeoCompare analytical engine. Search for a place, explore a map, discover
 ranked or remote places, compare profiles, and investigate nearby or similar
 geographies. The existing `geocompare` Python package, CLI and read-only HTTP
-API remain independently usable.
+API remain independently usable. The canonical repository is
+[geoexplore](https://github.com/iandorsey00/geoexplore).
 
 See the [exploration guide](doc/exploration.md) for workflows and the [table export guide](doc/wiki-tables.md) for reproducible research.
 

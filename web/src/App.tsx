@@ -1099,7 +1099,7 @@ export default function App() {
                 </p>
                 <p className="source-link-row">
                   <span className="source-link-label">GitHub:</span>{" "}
-                  <a className="text-link inline-text-link" href="https://github.com/iandorsey00/geocompare/tree/master/web" rel="noreferrer" target="_blank">geocompare/web</a>
+                  <a className="text-link inline-text-link" href="https://github.com/iandorsey00/geoexplore/tree/master/web" rel="noreferrer" target="_blank">geoexplore/web</a>
                 </p>
               </article>
               <article className="source-row">
@@ -1112,7 +1112,7 @@ export default function App() {
                 </p>
                 <p className="source-link-row">
                   <span className="source-link-label">GitHub:</span>{" "}
-                  <a className="text-link inline-text-link" href="https://github.com/iandorsey00/geocompare" rel="noreferrer" target="_blank">geocompare</a>
+                  <a className="text-link inline-text-link" href="https://github.com/iandorsey00/geoexplore" rel="noreferrer" target="_blank">geoexplore</a>
                 </p>
               </article>
               <article className="source-row">

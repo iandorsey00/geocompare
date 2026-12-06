@@ -136,6 +136,10 @@ try {
   await page.getByRole("button", { name: "API", exact: true }).click();
   await page.getByText(`GeoExplore v${version}`, { exact: true }).waitFor();
   await page.getByText(`GeoCompare v${version}`, { exact: true }).waitFor();
+  assert.equal(await page.getByRole("link", { name: "geoexplore/web", exact: true }).getAttribute("href"),
+    "https://github.com/iandorsey00/geoexplore/tree/master/web");
+  assert.equal(await page.getByRole("link", { name: "geoexplore", exact: true }).getAttribute("href"),
+    "https://github.com/iandorsey00/geoexplore");
 
   // Research exports use complete public-source rows, independent of ranking limits.
   await page.getByRole("button", { name: "Research", exact: true }).click();

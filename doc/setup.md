@@ -17,8 +17,8 @@ If setup fails at any step, capture the command and full error text.
 ## Install GeoCompare
 
 ```bash
-git clone https://github.com/iandorsey00/geocompare.git
-cd geocompare
+git clone https://github.com/iandorsey00/geoexplore.git
+cd geoexplore
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e .

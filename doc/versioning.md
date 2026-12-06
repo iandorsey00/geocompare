@@ -1,6 +1,6 @@
 # Versioning Policy
 
-GeoCompare uses Semantic Versioning (`MAJOR.MINOR.PATCH`):
+GeoExplore uses Semantic Versioning (`MAJOR.MINOR.PATCH`):
 
 - `MAJOR`: incompatible public CLI/API behavior (before 1.0, a minor bump may
   also communicate a compatibility change).
@@ -9,7 +9,7 @@ GeoCompare uses Semantic Versioning (`MAJOR.MINOR.PATCH`):
 
 ## One product version
 
-The engine, CLI, API, and web interface share one GeoCompare release version.
+The engine, CLI, API, and web interface share one GeoExplore release version.
 `geocompare/__init__.py` defines the authoritative version, which Python
 packaging and the API read directly. The web package and lockfile mirror it;
 a test checks that all three declarations agree.
