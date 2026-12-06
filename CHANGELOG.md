@@ -2,6 +2,8 @@
 
 ## Unreleased — GeoExplore
 
+- Made the Research state requirement visible and focused the State selector with an inline validation message when a scoped table cannot be built.
+
 - Linked Research geography names directly to profiles, preserving the table, controls, pagination, scroll and keyboard focus on return.
 - Bundled the open-source Inter variable font locally and refined Research table overflow and metric controls on narrow screens.
 - Formatted Research previews and wiki drafts with grouped numbers and currency symbols, while retaining machine-readable CSV values and explicit median interval boundaries.

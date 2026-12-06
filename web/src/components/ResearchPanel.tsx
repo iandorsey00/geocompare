@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { GeoCompareApi } from "../lib/api";
 import { stateOptions } from "../lib/geo-options";
 import { datasetLabel, researchCsv, researchWikitext } from "../lib/research-export";
@@ -24,6 +24,11 @@ export function ResearchPanel({ config, catalog, active, onOpenProfile }: Resear
   const api = useMemo(() => new GeoCompareApi(config), [config]);
   const [universe, setUniverse] = useState<ResearchUniverse>("places");
   const [state, setState] = useState("");
+  const [stateValidationAttempted, setStateValidationAttempted] = useState(false);
+  const stateSelect = useRef<HTMLSelectElement>(null);
+  const stateMessageId = useId();
+  const stateRequired = universe !== "states";
+  const stateError = stateValidationAttempted && stateRequired && !state;
   const [selected, setSelected] = useState(DEFAULT_METRICS);
   const [sort, setSort] = useState("name");
   const [direction, setDirection] = useState<"asc" | "desc">("asc");
@@ -54,6 +59,12 @@ export function ResearchPanel({ config, catalog, active, onOpenProfile }: Resear
   }
 
   async function run() {
+    if (stateRequired && !state) {
+      setStateValidationAttempted(true);
+      stateSelect.current?.focus();
+      return;
+    }
+    setStateValidationAttempted(false);
     activeRequest.current?.abort();
     const controller = new AbortController();
     activeRequest.current = controller;
@@ -78,8 +89,7 @@ export function ResearchPanel({ config, catalog, active, onOpenProfile }: Resear
   const fields = catalog?.research_fields ?? [];
   const totalPages = table ? Math.max(1, Math.ceil(table.count / PAGE_SIZE)) : 1;
   const rows = table?.rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE) ?? [];
-  const canRun = !!catalog?.dataset.research_available && !!selected.length
-    && (universe === "states" || !!state) && !running;
+  const canRun = !!catalog?.dataset.research_available && !!selected.length && !running;
   const canExport = !!table?.complete && !!table.count;
 
   return (
@@ -100,19 +110,42 @@ export function ResearchPanel({ config, catalog, active, onOpenProfile }: Resear
               ? <p>ACS and Gazetteer years differ; check geographic comparability before publication.</p> : null}
           </div>
         )}
-        <form className="research-form" onSubmit={(event) => { event.preventDefault(); void run(); }}>
+        <form className="research-form" noValidate onSubmit={(event) => { event.preventDefault(); void run(); }}>
           <label>
             <span>Geography type</span>
-            <select aria-label="Geography type" value={universe} onChange={(event) => setUniverse(event.target.value as ResearchUniverse)}>
+            <select aria-label="Geography type" value={universe} onChange={(event) => {
+              setUniverse(event.target.value as ResearchUniverse);
+              setStateValidationAttempted(false);
+            }}>
               {Object.entries(universeLabels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
             </select>
           </label>
           <label>
-            <span>State</span>
-            <select aria-label="State" value={state} onChange={(event) => setState(event.target.value)} required={universe !== "states"}>
-              <option value="">{universe === "states" ? "All states" : "Choose a state"}</option>
+            <span>State {stateRequired ? <small className="research-field-help">(required)</small> : null}</span>
+            <select
+              ref={stateSelect}
+              aria-label="State"
+              aria-describedby={stateMessageId}
+              aria-invalid={stateError}
+              value={state}
+              required={stateRequired}
+              onChange={(event) => {
+                setState(event.target.value);
+                setStateValidationAttempted(false);
+              }}
+            >
+              <option value="">{stateRequired ? "Choose a state" : "All states"}</option>
               {stateOptions.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}
             </select>
+            <small
+              id={stateMessageId}
+              className={stateError ? "research-field-help research-error" : "research-field-help"}
+              role={stateError ? "alert" : undefined}
+            >
+              {stateError ? "Choose a state before building the table."
+                : stateRequired ? "A state is required for this geography type."
+                : "Leave blank to include all states."}
+            </small>
           </label>
           <fieldset className="research-fieldset">
             <legend>Metrics</legend>

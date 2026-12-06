@@ -139,7 +139,30 @@ try {
 
   // Research exports use complete public-source rows, independent of ranking limits.
   await page.getByRole("button", { name: "Research", exact: true }).click();
-  await page.getByLabel("State", { exact: true }).selectOption("CA");
+  const stateSelect = page.getByLabel("State", { exact: true });
+  const buildTable = page.getByRole("button", { name: "Build complete table" });
+  const stateError = page.getByText("Choose a state before building the table.", { exact: true });
+  let researchRequests = 0;
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/api/research/table") researchRequests++;
+  });
+  await buildTable.click();
+  await stateError.waitFor();
+  assert.equal(await stateSelect.getAttribute("aria-invalid"), "true");
+  assert.ok(await stateSelect.evaluate((element) => document.activeElement === element));
+  assert.equal(researchRequests, 0);
+  // The states universe can still be built nationwide without a state selection.
+  await page.getByLabel("Geography type", { exact: true }).selectOption("states");
+  await stateError.waitFor({ state: "hidden" });
+  await buildTable.click();
+  await page.getByRole("heading", { name: "0 geographies", exact: true }).waitFor();
+  assert.equal(researchRequests, 1);
+  await page.getByLabel("Geography type", { exact: true }).selectOption("places");
+  await buildTable.click();
+  await stateError.waitFor();
+  assert.equal(researchRequests, 1);
+  await stateSelect.selectOption("CA");
+  await stateError.waitFor({ state: "hidden" });
   await page.getByRole("button", { name: "Build complete table" }).click();
   await page.getByRole("heading", { name: "3 geographies", exact: true }).waitFor();
   const researchDownload = page.waitForEvent("download");
